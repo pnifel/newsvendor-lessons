@@ -1,0 +1,220 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lesson 4: Performance metrics and mismatch cost</title>
+<link rel="stylesheet" href="../assets/course.css">
+<script src="../assets/newsvendor.js" defer></script>
+<script src="../assets/quiz.js" defer></script>
+</head>
+<body>
+<main>
+
+<p class="kicker">Inventory fundamentals · Lesson 4 of 6 · about 15 minutes</p>
+<h1>Performance metrics and mismatch cost</h1>
+<p class="lede">By the end of this lesson you can compute what an order quantity delivers under normal demand: in-stock probability, fill rate, expected lost sales, expected sales, expected leftover inventory, expected profit and mismatch cost.</p>
+
+<p class="lesson-nav"><a href="0001-the-decision-and-the-direct-method.html">1</a> · <a href="0002-marginal-analysis-and-the-critical-fractile.html">2</a> · <a href="0003-normal-demand.html">3</a> · Lesson 4 · <a href="0005-pooling.html">5</a> · <a href="0006-using-the-model.html">6</a> · <a href="../reference/newsvendor-reference-sheet.html">Reference sheet</a> · <a href="../game/rain-check.html">Game</a></p>
+
+<span class="note">This lesson covers the section "Performance Metrics" of the technical note "Inventory Fundamentals: The Newsvendor Model" (Feldman). It continues the meal-kit example from <a href="0003-normal-demand.html">Lesson 3</a>.</span>
+
+<h2 id="questions">Performance metrics</h2>
+
+<p>In addition to choosing <var>Q</var>, a manager also wants to calculate performance metrics. For example, they may like to know how often the firm will be in stock, how many sales it expects to lose, how much inventory will remain, and what profit to expect.</p>
+
+<p>Recall the meal kits. The price is <var>p</var> = $120, the cost is <var>c</var> = $70, and the salvage value is <var>s</var> = $40. Demand is normal with mean 12,000 and standard deviation 3,000. So <var>C<sub>u</sub></var> = $50, <var>C<sub>o</sub></var> = $30, and the optimal quantity is 12,955.9.</p>
+
+<p>With normal demand, all of these follow from one number, the <b>z-score</b> of the chosen quantity.</p>
+
+<div class="eq"><span><var>z</var> =</span> <span class="frac"><span><var>Q</var> − mean</span><span>standard deviation</span></span></div>
+
+<p>The z-score says how many standard deviations the order is above the mean. For the meal kits, <var>z</var> = (12,955.9 − 12,000) / 3,000 = 0.319.</p>
+
+<h2 id="metrics">Sales and inventory</h2>
+
+<p>The table computes the sales and inventory metrics for the meal kits. It uses named ranges in Excel. It carries the unrounded quantity, 12,955.9. In the general formulas, <var>μ</var> is mean demand, <var>σ</var> is its standard deviation, and φ and Φ are the standard normal density and cumulative distribution.</p>
+
+<div class="table-wrap">
+<table class="metrics">
+  <thead><tr><th>Metric</th><th>Formula</th><th>Excel formula</th><th>Meal kits</th></tr></thead>
+  <tbody>
+    <tr><td>z-score</td><td>(<var>Q</var> − <var>μ</var>) / <var>σ</var></td><td><code>=(Q-mean)/sd</code></td><td>0.319</td></tr>
+    <tr><td>Expected lost sales</td><td><var>σ</var> × [φ(<var>z</var>) − <var>z</var> × (1 − Φ(<var>z</var>))]</td><td><code>=sd*(NORM.S.DIST(z,FALSE)-z*(1-NORM.S.DIST(z,TRUE)))</code></td><td>779</td></tr>
+    <tr><td>Expected sales</td><td><var>μ</var> − expected lost sales</td><td><code>=mean-expected_lost_sales</code></td><td>11,221</td></tr>
+    <tr><td>Expected leftover inventory</td><td><var>Q</var> − expected sales</td><td><code>=Q-expected_sales</code></td><td>1,735</td></tr>
+  </tbody>
+</table>
+</div>
+
+<p>Once you calculate expected lost sales, all other metrics follow easily. Demand is either served or lost, so expected sales are mean demand minus expected lost sales. Units are either sold or left over, so expected leftover inventory is <var>Q</var> minus expected sales.</p>
+
+<h2 id="availability">Two measures of availability</h2>
+
+<p>The in-stock probability and the fill rate are two different measures of availability.</p>
+
+<p>The <b>in-stock probability</b> is the probability that all demand in a period is met.</p>
+
+<p>The <b>fill rate</b> is the fraction of the units demanded that are supplied.</p>
+
+<p>Suppose a firm stocks 99 units and demand is 100. It ran out, so for that period it was not in stock. Yet it supplied 99% of demand.</p>
+
+<p>At the optimal quantity, the meal-kit chain runs out in 37.5% of seasons ((1 − critical fractile) × 100%) and still serves 93.5% of demand (expected sales / mean demand × 100%). A stockout usually loses only a small part of the season's demand.</p>
+
+<div class="table-wrap">
+<table class="metrics">
+  <thead><tr><th>Metric</th><th>Formula</th><th>Excel formula</th><th>Meal kits</th></tr></thead>
+  <tbody>
+    <tr><td>In-stock probability</td><td>Φ(<var>z</var>)</td><td><code>=NORM.DIST(Q,mean,sd,TRUE)</code></td><td>62.5%</td></tr>
+    <tr><td>Stockout probability</td><td>1 − Φ(<var>z</var>)</td><td><code>=1-NORM.DIST(Q,mean,sd,TRUE)</code></td><td>37.5%</td></tr>
+    <tr><td>Fill rate</td><td>expected sales / <var>μ</var></td><td><code>=expected_sales/mean</code></td><td>93.5%</td></tr>
+  </tbody>
+</table>
+</div>
+
+<h2 id="profit">Two ways to write expected profit</h2>
+
+<p>The first way follows the money.</p>
+
+<div class="eq"><span>Expected profit = (<var>p</var> − <var>c</var>) × expected sales − (<var>c</var> − <var>s</var>) × expected leftover inventory</span></div>
+
+<p>The firm earns the margin on what it sells and loses <var>c</var> − <var>s</var> on each unit it bought and could not sell.</p>
+
+<p>The second way subtracts the costs of mistakes due to uncertainty from the maximum profit with full information.</p>
+
+<div class="panel">
+<div class="eq"><span>Expected profit = maximum profit − mismatch cost</span></div>
+<div class="eq"><span>Maximum profit = (<var>p</var> − <var>c</var>) × mean demand</span></div>
+<div class="eq"><span>Mismatch cost = <var>C<sub>u</sub></var> × expected lost sales + <var>C<sub>o</sub></var> × expected leftover inventory</span></div>
+</div>
+
+<p>A firm that could observe demand before ordering would order exactly that amount and earn the full margin on every unit. It will earn the maximum profit.</p>
+
+<p>The mismatch cost is the cost of not knowing demand. It has two parts because there are two mistakes: ordering too little and losing the margin on unmet demand, or ordering too much and losing on unsold units. In any one season only one of the two mistakes happens. When the order is placed, either could, so the mismatch cost counts both in expectation.</p>
+
+<p>For the meal kits, the maximum profit is $50 × 12,000 = $600,000. The mismatch cost at the optimal quantity is $50 × 779 + $30 × 1,735 = $91,007. Expected profit is $508,993. The mismatch between supply and demand costs the chain 15% of its potential profit, even with the best possible order.</p>
+
+<h2 id="profit-metrics">Profit</h2>
+
+<p>The table collects the profit metrics for the meal kits. Because it carries the unrounded quantity, the dollar figures can differ by a few dollars from a hand calculation with 12,956.</p>
+
+<div class="table-wrap">
+<table class="metrics">
+  <thead><tr><th>Metric</th><th>Formula</th><th>Excel formula</th><th>Meal kits</th></tr></thead>
+  <tbody>
+    <tr><td>Expected revenue</td><td><var>p</var> × expected sales + <var>s</var> × expected leftover inventory</td><td><code>=price*expected_sales+salvage*expected_leftover_inventory</code></td><td>$1,415,907</td></tr>
+    <tr><td>Purchase cost</td><td><var>c</var> × <var>Q</var></td><td><code>=cost*Q</code></td><td>$906,914</td></tr>
+    <tr><td>Maximum profit</td><td>(<var>p</var> − <var>c</var>) × <var>μ</var></td><td><code>=(price-cost)*mean</code></td><td>$600,000</td></tr>
+    <tr><td>Mismatch cost</td><td><var>C<sub>u</sub></var> × expected lost sales + <var>C<sub>o</sub></var> × expected leftover inventory</td><td><code>=underage*expected_lost_sales+overage*expected_leftover_inventory</code></td><td>$91,007</td></tr>
+    <tr><td>Expected profit</td><td>(<var>p</var> − <var>c</var>) × expected sales − (<var>c</var> − <var>s</var>) × expected leftover inventory<br>= maximum profit − mismatch cost</td><td><code>=(price-cost)*expected_sales-(cost-salvage)*expected_leftover_inventory</code><br><code>=maximum_profit-mismatch_cost</code></td><td>$508,993</td></tr>
+  </tbody>
+</table>
+</div>
+
+<p>The second way of writing expected profit shows two things.</p>
+
+<ol class="steps">
+  <li>The maximum profit does not depend on <var>Q</var>. Choosing <var>Q</var> to maximize expected profit is the same as choosing <var>Q</var> to minimize the mismatch cost.</li>
+  <li>The mismatch cost is the most the firm should pay to remove the uncertainty, for example through a better forecast, a faster supplier or a later commitment.</li>
+</ol>
+
+<h2 id="balance">What balances at the optimal quantity</h2>
+
+<p>Ordering more reduces the cost of lost sales and raises the cost of leftovers. It is tempting to think the two costs are equal at <var>Q</var>*. They are not. At <var>Q</var>* the cost of lost sales is about $38,956 and the cost of leftovers is about $52,051.</p>
+
+<p>What balances is the marginal unit. The expected gain if it sells equals the expected loss if it does not.</p>
+
+<div class="eq"><span><var>C<sub>u</sub></var> × Pr(unit sells) = <var>C<sub>o</sub></var> × Pr(unit does not sell)</span></div>
+<div class="eq"><span>$50 × 37.5% = $30 × 62.5% = $18.75</span></div>
+
+<h2 id="shortcut">A shortcut for the mismatch cost</h2>
+
+<p>When demand is normal and the firm orders <var>Q</var>*, the mismatch cost is a single expression. Here <var>z</var>* is the z-score of <var>Q</var>*. As above, <var>σ</var> is the standard deviation of demand and φ is the standard normal density.</p>
+
+<div class="panel">
+<div class="eq"><span>Mismatch cost at <var>Q</var>* = (<var>C<sub>u</sub></var> + <var>C<sub>o</sub></var>) × <var>σ</var> × φ(<var>z</var>*)</span></div>
+<p>In Excel: <code>=(underage+overage)*sd*NORM.S.DIST(z,FALSE)</code></p>
+</div>
+
+<p>For the meal kits this is $80 × 3,000 × 0.3792 = $91,007.</p>
+
+<p>For given costs, the mismatch cost is proportional to the standard deviation of demand. Each unit of standard deviation costs the meal-kit business about $30 of expected profit. Cutting the standard deviation in half would be worth about $45,500 a season. Lesson 5 uses this fact.</p>
+
+<h2 id="try">Try it</h2>
+
+<p>The chart shows the two parts of the mismatch cost and their sum as the order quantity changes. The table shows every metric for the quantity you choose. It starts at <var>Q</var>*.</p>
+
+<div class="panel">
+  <div class="sim nv-metrics"></div>
+</div>
+
+<p>Three things to try:</p>
+<ol class="steps">
+  <li>At <var>Q</var>*, read the mismatch cost row. The two parts are not equal. Then read the last two rows. The two sides of the next unit are equal, at $18.75.</li>
+  <li>Move <var>Q</var> to 12,000, the mean. The mismatch cost rises to about $95,700. Ordering the mean costs about $4,700 a season.</li>
+  <li>Move <var>Q</var> to 15,000. The fill rate rises to about 98%. See what this does to leftover inventory and to expected profit.</li>
+</ol>
+
+<h2 id="check">Check yourself</h2>
+
+<p>Answer from memory where you can. Questions 2 and 3 use the same order.</p>
+
+<div class="panel">
+
+<div class="quiz" data-answer="c">
+  <p class="quiz-q"><b>1.</b> A store stocks 50 units and demand turns out to be 60. What share of demand did it supply?</p>
+  <div class="quiz-options">
+    <button type="button" data-key="a">0 percent</button>
+    <button type="button" data-key="b">50 percent</button>
+    <button type="button" data-key="c">83 percent</button>
+    <button type="button" data-key="d">100 percent</button>
+  </div>
+  <p class="quiz-explain" hidden>It supplied 50 of the 60 units demanded, or 83%. It also ran out, so it was not in stock that period.</p>
+</div>
+
+<div class="quiz" data-answer="1500" data-tolerance="1" data-unit="units">
+  <p class="quiz-q"><b>2.</b> Mean demand is 12,000. A firm orders 13,000 and expects to lose 500 sales. What is its expected leftover inventory, in units?</p>
+  <p class="quiz-explain" hidden>Expected sales = 12,000 − 500 = 11,500. Expected leftover inventory = 13,000 − 11,500 = 1,500.</p>
+</div>
+
+<div class="quiz" data-answer="70000" data-tolerance="1" data-unit="dollars">
+  <p class="quiz-q"><b>3.</b> For the order in question 2, <var>C<sub>u</sub></var> = $50 and <var>C<sub>o</sub></var> = $30. What is the mismatch cost, in dollars?</p>
+  <p class="quiz-explain" hidden>$50 × 500 + $30 × 1,500 = $25,000 + $45,000 = $70,000.</p>
+</div>
+
+<div class="quiz" data-answer="b">
+  <p class="quiz-q"><b>4.</b> What is equal on both sides at the optimal quantity?</p>
+  <div class="quiz-options">
+    <button type="button" data-key="a">The two total costs</button>
+    <button type="button" data-key="b">The two marginal costs</button>
+    <button type="button" data-key="c">Sales and leftover units</button>
+    <button type="button" data-key="d">Revenue and purchase cost</button>
+  </div>
+  <p class="quiz-explain" hidden>At <var>Q</var>*, <var>C<sub>u</sub></var> times the chance the next unit sells equals <var>C<sub>o</sub></var> times the chance it does not. The total cost of lost sales and the total cost of leftovers are generally different.</p>
+</div>
+
+<div class="quiz" data-answer="a">
+  <p class="quiz-q"><b>5.</b> With a standard deviation of meal-kit demand of 3,000, the mismatch cost at the optimal quantity is $91,007. The standard deviation falls to 2,000, and the chain reorders optimally. What is the new mismatch cost?</p>
+  <div class="quiz-options">
+    <button type="button" data-key="a">$60,671</button>
+    <button type="button" data-key="b">$91,007</button>
+    <button type="button" data-key="c">$45,503</button>
+    <button type="button" data-key="d">$30,336</button>
+  </div>
+  <p class="quiz-explain" hidden>At <var>Q</var>* the mismatch cost is proportional to the standard deviation. Two thirds of $91,007 is $60,671.</p>
+</div>
+
+<p class="quiz-score" role="status"></p>
+</div>
+
+<h2 id="read">Read next</h2>
+
+<p>The primary source for this lesson is the technical note "Inventory Fundamentals: The Newsvendor Model" by Pnina Feldman, section "Performance Metrics", with the derivations in its appendix.</p>
+
+<p>The <a href="../reference/newsvendor-reference-sheet.html">reference sheet</a> has every formula from this lesson.</p>
+
+<p>Next: <a href="0005-pooling.html">Lesson 5, Pooling</a>, on reducing the mismatch cost by serving several markets from one stock.</p>
+
+</main>
+</body>
+</html>

@@ -1,0 +1,148 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lesson 3: Normal demand</title>
+<link rel="stylesheet" href="../assets/course.css">
+<script src="../assets/newsvendor.js" defer></script>
+<script src="../assets/quiz.js" defer></script>
+</head>
+<body>
+<main>
+
+<p class="kicker">Inventory fundamentals · Lesson 3 of 6 · about 10 minutes</p>
+<h1>Normal demand</h1>
+<p class="lede">By the end of this lesson you can find the optimal quantity when the forecast is described by a continuous distribution with a mean and a standard deviation, and read the in-stock probability as an area under the demand curve.</p>
+
+<p class="lesson-nav"><a href="0001-the-decision-and-the-direct-method.html">1</a> · <a href="0002-marginal-analysis-and-the-critical-fractile.html">2</a> · Lesson 3 · <a href="0004-performance-metrics-and-mismatch-cost.html">4</a> · <a href="0005-pooling.html">5</a> · <a href="0006-using-the-model.html">6</a> · <a href="../reference/newsvendor-reference-sheet.html">Reference sheet</a> · <a href="../game/rain-check.html">Game</a></p>
+
+<span class="note">This lesson covers the section "Normal Demand Distribution" of the technical note "Inventory Fundamentals: The Newsvendor Model" (Feldman). <a href="0002-marginal-analysis-and-the-critical-fractile.html">Lesson 2</a> introduced the critical fractile.</span>
+
+<h2 id="forecast">A forecast with a mean and a standard deviation</h2>
+
+<p>The bottle example listed seven demand outcomes. Many forecasts are not given that way. They are given as a continuous distribution with a mean and a standard deviation.</p>
+
+<p>In that case demand can often be approximated by a normal distribution. The approximation is reasonable when the mean is at least two to three standard deviations. Then the chance of negative demand is negligible.</p>
+
+<h2 id="rule">The rule for continuous demand</h2>
+
+<p>With a list of outcomes, the in-stock probability moves in steps, and the rule asks for the first step at or above the critical fractile. With normal demand, the in-stock probability moves smoothly. The firm can hit the target exactly.</p>
+
+<div class="panel">
+<div class="eq"><span>Pr(<var>D</var> ≤ <var>Q</var>*) =</span> <span class="frac"><span><var>C<sub>u</sub></var></span><span><var>C<sub>u</sub></var> + <var>C<sub>o</sub></var></span></span></div>
+<p>In Excel: <code>=NORM.INV(critical_fractile, mean, sd)</code></p>
+</div>
+
+<p>The answer is usually not a whole number. If the firm cannot order a fraction of a unit, it rounds up. We refer to it as the <b>round-up rule</b>.</p>
+
+<h2 id="example">The example</h2>
+
+<p>A grocery chain must decide how many premium holiday meal kits to prepare. A kit sells for $120 and costs $70 to assemble. After the holiday a leftover kit can be cleared for $40. Demand is forecast as normal with mean 12,000 and standard deviation 3,000.</p>
+
+<table>
+  <thead><tr><th>Value</th><th>Excel formula with named ranges</th><th>Meal kits</th></tr></thead>
+  <tbody>
+    <tr><td>Underage cost</td><td><code>=price-cost</code></td><td>$50</td></tr>
+    <tr><td>Overage cost</td><td><code>=cost-salvage</code></td><td>$30</td></tr>
+    <tr><td>Critical fractile</td><td><code>=underage/(underage+overage)</code></td><td>62.5%</td></tr>
+    <tr><td>Optimal quantity</td><td><code>=NORM.INV(critical_fractile, mean, sd)</code></td><td>12,955.9</td></tr>
+  </tbody>
+</table>
+
+<p>By the round-up rule, the chain prepares 12,956 kits.</p>
+
+<p>The quantity is above the mean because a missed sale loses $50 and an unsold kit loses $30.</p>
+
+<h2 id="picture">The picture</h2>
+
+<p>Draw the demand curve and mark a quantity <var>Q</var> on the horizontal axis. The area under the curve to the left of <var>Q</var> is Pr(<var>D</var> ≤ <var>Q</var>), the in-stock probability. The area to the right is the probability of a stockout. This holds for any <var>Q</var>.</p>
+
+<p>The newsvendor rule picks the <var>Q</var> for which the area on the left equals the critical fractile. For the meal kits that area is 62.5%. The remaining 37.5% is the stockout probability.</p>
+
+<p>A higher <var>C<sub>u</sub></var> relative to <var>C<sub>o</sub></var> raises the critical fractile and moves <var>Q</var>* to the right. A higher <var>C<sub>o</sub></var> moves it to the left. For a normal distribution, once the critical fractile is under 50%, <var>Q</var>* is below the mean.</p>
+
+<h2 id="try">Try it</h2>
+
+<p>The shaded area is the in-stock probability of the quantity you choose. The slider starts at the mean, where the area is 50%.</p>
+
+<div class="panel">
+  <div class="sim nv-normal"></div>
+</div>
+
+<p>Three things to try:</p>
+<ol class="steps">
+  <li>Move <var>Q</var> until the in-stock probability reads 62.5%, the critical fractile. Then tick the box to compare your quantity with <var>Q</var>*.</li>
+  <li>Raise the price to $200. The critical fractile rises to 81.25% and <var>Q</var>* moves right, to about 14,661.</li>
+  <li>Set the price back to $120 and the salvage value to $0. Now a leftover kit loses the full $70. The critical fractile falls below 50% and <var>Q</var>* falls below the mean.</li>
+</ol>
+
+<h2 id="check">Check yourself</h2>
+
+<p>Answer from memory where you can.</p>
+
+<div class="panel">
+
+<div class="quiz" data-answer="b">
+  <p class="quiz-q"><b>1.</b> Demand is normal with mean 1,000 and standard deviation 200. The critical fractile is 50%. What is <var>Q</var>*?</p>
+  <div class="quiz-options">
+    <button type="button" data-key="a">800 units</button>
+    <button type="button" data-key="b">1,000 units</button>
+    <button type="button" data-key="c">1,200 units</button>
+    <button type="button" data-key="d">1,400 units</button>
+  </div>
+  <p class="quiz-explain" hidden>Half the area under a normal curve is to the left of the mean. A critical fractile of 50% means <var>C<sub>u</sub></var> = <var>C<sub>o</sub></var>, and the firm orders the mean.</p>
+</div>
+
+<div class="quiz" data-answer="483" data-tolerance="0" data-unit="units">
+  <p class="quiz-q"><b>2.</b> Excel returns an optimal quantity of 482.3. The firm can only order whole units. How many should it order?</p>
+  <p class="quiz-explain" hidden>The round-up rule gives 483.</p>
+</div>
+
+<div class="quiz" data-answer="c">
+  <p class="quiz-q"><b>3.</b> The grocery chain prepares 12,000 meal kits, the mean. What is its in-stock probability?</p>
+  <div class="quiz-options">
+    <button type="button" data-key="a">37.5 percent</button>
+    <button type="button" data-key="b">62.5 percent</button>
+    <button type="button" data-key="c">50.0 percent</button>
+    <button type="button" data-key="d">75.0 percent</button>
+  </div>
+  <p class="quiz-explain" hidden>Ordering the mean leaves half the area on each side. The chain runs out in half the seasons, which is more often than its costs justify.</p>
+</div>
+
+<div class="quiz" data-answer="a">
+  <p class="quiz-q"><b>4.</b> The salvage value of a meal kit falls. Nothing else changes. Where does <var>Q</var>* move?</p>
+  <div class="quiz-options">
+    <button type="button" data-key="a">Left, toward fewer units</button>
+    <button type="button" data-key="b">Right, toward more units</button>
+    <button type="button" data-key="c">Nowhere, it stays put</button>
+    <button type="button" data-key="d">Up to mean demand</button>
+  </div>
+  <p class="quiz-explain" hidden>A lower salvage value raises <var>C<sub>o</sub></var> = <var>c</var> − <var>s</var>. The critical fractile falls, and so does <var>Q</var>*.</p>
+</div>
+
+<div class="quiz" data-answer="d">
+  <p class="quiz-q"><b>5.</b> A forecast has mean 400 and standard deviation 300. Is the normal approximation reasonable?</p>
+  <div class="quiz-options">
+    <button type="button" data-key="a">Yes, any mean works</button>
+    <button type="button" data-key="b">Yes, deviation is large</button>
+    <button type="button" data-key="c">No, deviation too small</button>
+    <button type="button" data-key="d">No, mean too small</button>
+  </div>
+  <p class="quiz-explain" hidden>The mean is less than two standard deviations. A normal curve with these numbers puts a real chance on negative demand, which cannot happen.</p>
+</div>
+
+<p class="quiz-score" role="status"></p>
+</div>
+
+<h2 id="read">Read next</h2>
+
+<p>The primary source for this lesson is the technical note "Inventory Fundamentals: The Newsvendor Model" by Pnina Feldman, section "Normal Demand Distribution".</p>
+
+<p>The <a href="../reference/newsvendor-reference-sheet.html">reference sheet</a> has every formula from this lesson.</p>
+
+<p>Next: <a href="0004-performance-metrics-and-mismatch-cost.html">Lesson 4, Performance metrics and mismatch cost</a>, on what the chosen quantity delivers: availability, sales, leftovers and profit.</p>
+
+</main>
+</body>
+</html>

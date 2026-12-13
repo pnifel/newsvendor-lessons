@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Newsvendor reference sheet</title>
+<link rel="stylesheet" href="../assets/course.css">
+</head>
+<body>
+<main>
+
+<p class="kicker">Inventory fundamentals · Reference sheet</p>
+<h1>Newsvendor reference sheet</h1>
+<p class="lede">Every symbol, rule and formula from the six lessons, with the numbers of the three examples. It follows the technical note "Inventory Fundamentals: The Newsvendor Model" (Feldman).</p>
+
+<p class="lesson-nav">Lessons: <a href="../lessons/0001-the-decision-and-the-direct-method.html">1</a> · <a href="../lessons/0002-marginal-analysis-and-the-critical-fractile.html">2</a> · <a href="../lessons/0003-normal-demand.html">3</a> · <a href="../lessons/0004-performance-metrics-and-mismatch-cost.html">4</a> · <a href="../lessons/0005-pooling.html">5</a> · <a href="../lessons/0006-using-the-model.html">6</a> · <a href="../game/rain-check.html">Game</a></p>
+
+<h2 id="symbols">Symbols</h2>
+
+<table class="text">
+  <thead><tr><th>Symbol</th><th>Meaning</th></tr></thead>
+  <tbody>
+    <tr><td><var>Q</var></td><td>Order or production quantity, chosen before demand is known</td></tr>
+    <tr><td><var>D</var></td><td>Demand</td></tr>
+    <tr><td><var>p</var></td><td>Selling price during the season</td></tr>
+    <tr><td><var>c</var></td><td>Cost to buy or make one unit</td></tr>
+    <tr><td><var>s</var></td><td>Salvage value of a unit left over at the end of the season</td></tr>
+    <tr><td><var>C<sub>u</sub></var></td><td>Underage cost: the cost of one unit too few. Usually <var>p</var> − <var>c</var>, plus any stockout penalty or lost future business.</td></tr>
+    <tr><td><var>C<sub>o</sub></var></td><td>Overage cost: the cost of one unit too many. Usually <var>c</var> − <var>s</var>, with <var>s</var> net of disposal and handling.</td></tr>
+    <tr><td><var>Q</var>*</td><td>Optimal quantity</td></tr>
+    <tr><td><var>z</var></td><td>z-score of a quantity: (<var>Q</var> − mean) / standard deviation</td></tr>
+  </tbody>
+</table>
+
+<h2 id="rule">The rule</h2>
+
+<div class="panel">
+<div class="eq"><span>Critical fractile =</span> <span class="frac"><span><var>C<sub>u</sub></var></span><span><var>C<sub>u</sub></var> + <var>C<sub>o</sub></var></span></span></div>
+<p><b>Demand given as a list of outcomes.</b> <var>Q</var>* is the smallest quantity with Pr(<var>D</var> ≤ <var>Q</var>*) at or above the critical fractile.</p>
+<p><b>Normal demand.</b> Pr(<var>D</var> ≤ <var>Q</var>*) equals the critical fractile. In Excel: <code>=NORM.INV(critical_fractile, mean, sd)</code>. If the answer is not a whole number, round up.</p>
+</div>
+
+<p>Why it works: add a unit as long as <var>C<sub>u</sub></var> × Pr(unit sells) − <var>C<sub>o</sub></var> × Pr(unit does not sell) is positive.</p>
+
+<p>The normal approximation is reasonable when the mean is at least two to three standard deviations.</p>
+
+<h2 id="direct">The direct method</h2>
+
+<div class="eq"><span>Profit(<var>Q</var>, <var>D</var>) = <var>p</var> × min(<var>D</var>, <var>Q</var>) + <var>s</var> × max(<var>Q</var> − <var>D</var>, 0) − <var>c</var> × <var>Q</var></span></div>
+
+<p>Expected profit: <code>=SUMPRODUCT(probability_range, scenario_profit_range)</code></p>
+<p>Repeat for every quantity and pick the highest expected profit.</p>
+
+<h2 id="metrics">Performance metrics under normal demand</h2>
+
+<table>
+  <thead><tr><th>Metric</th><th>Excel formula</th></tr></thead>
+  <tbody>
+    <tr><td>z-score</td><td><code>=(Q-mean)/sd</code></td></tr>
+    <tr><td>In-stock probability</td><td><code>=NORM.DIST(Q,mean,sd,TRUE)</code></td></tr>
+    <tr><td>Stockout probability</td><td><code>=1-NORM.DIST(Q,mean,sd,TRUE)</code></td></tr>
+    <tr><td>Expected lost sales</td><td><code>=sd*(NORM.S.DIST(z,FALSE)-z*(1-NORM.S.DIST(z,TRUE)))</code></td></tr>
+    <tr><td>Expected sales</td><td><code>=mean-expected_lost_sales</code></td></tr>
+    <tr><td>Expected leftover inventory</td><td><code>=Q-expected_sales</code></td></tr>
+    <tr><td>Fill rate</td><td><code>=expected_sales/mean</code></td></tr>
+    <tr><td>Expected revenue</td><td><code>=price*expected_sales+salvage*expected_leftover_inventory</code></td></tr>
+    <tr><td>Purchase cost</td><td><code>=cost*Q</code></td></tr>
+    <tr><td>Maximum profit</td><td><code>=(price-cost)*mean</code></td></tr>
+    <tr><td>Mismatch cost</td><td><code>=underage*expected_lost_sales+overage*expected_leftover_inventory</code></td></tr>
+    <tr><td>Expected profit</td><td><code>=(price-cost)*expected_sales-(cost-salvage)*expected_leftover_inventory</code><br><code>=maximum_profit-mismatch_cost</code></td></tr>
+  </tbody>
+</table>
+
+<p><b>In-stock probability</b> is the probability that all demand in a period is met. <b>Fill rate</b> is the fraction of the units demanded that are supplied.</p>
+
+<h2 id="mismatch">Maximum profit and mismatch cost</h2>
+
+<div class="panel">
+<div class="eq"><span>Expected profit = maximum profit − mismatch cost</span></div>
+<div class="eq"><span>Maximum profit = (<var>p</var> − <var>c</var>) × mean demand</span></div>
+<div class="eq"><span>Mismatch cost = <var>C<sub>u</sub></var> × expected lost sales + <var>C<sub>o</sub></var> × expected leftover inventory</span></div>
+<p>With normal demand, at the optimal quantity:</p>
+<div class="eq"><span>Mismatch cost at <var>Q</var>* = (<var>C<sub>u</sub></var> + <var>C<sub>o</sub></var>) × <var>σ</var> × φ(<var>z</var>*)</span></div>
+<p>In Excel: <code>=(underage+overage)*sd*NORM.S.DIST(z,FALSE)</code></p>
+<p><var>σ</var> is the standard deviation of demand, φ is the standard normal density, and <var>z</var>* is the z-score of <var>Q</var>*. In the Excel formula, <code>z</code> is the z-score of <var>Q</var>*.</p>
+</div>
+
+<p>The maximum profit does not depend on <var>Q</var>. The quantity with the highest expected profit is the quantity with the lowest mismatch cost.</p>
+
+<p>At <var>Q</var>* the two parts of the mismatch cost are generally not equal. What is equal is the next unit: <var>C<sub>u</sub></var> × Pr(unit sells) = <var>C<sub>o</sub></var> × Pr(unit does not sell).</p>
+
+<h2 id="pooling">Pooling</h2>
+
+<div class="eq"><span>Pooled mean = <var>μ</var><sub>1</sub> + <var>μ</var><sub>2</sub></span></div>
+<div class="eq"><span>Pooled standard deviation = √(<var>σ</var><sub>1</sub><sup>2</sup> + <var>σ</var><sub>2</sub><sup>2</sup> + 2<var>ρ</var><var>σ</var><sub>1</sub><var>σ</var><sub>2</sub>)</span></div>
+<p><var>μ</var><sub>1</sub> and <var>μ</var><sub>2</sub> are the mean demands, <var>σ</var><sub>1</sub> and <var>σ</var><sub>2</sub> are the standard deviations, and <var>ρ</var> is the correlation between the two demands.</p>
+<p>In Excel:</p>
+<p><code>pooled_mean = mean_1 + mean_2</code></p>
+<p><code>pooled_sd = SQRT(sd_1^2 + sd_2^2 + 2*correlation*sd_1*sd_2)</code></p>
+
+<p>Pooling does not change the maximum profit. It lowers the mismatch cost in the same proportion as the standard deviation the stock must cover. It gains nothing when the correlation is 1.</p>
+
+<h2 id="examples">The three examples</h2>
+
+<table>
+  <thead><tr><th></th><th>Bottle</th><th>Meal kits</th><th>Rain jacket, pooled</th></tr></thead>
+  <tbody>
+    <tr><td>Price, cost, salvage value</td><td>$40, $18, $8</td><td>$120, $70, $40</td><td>$220, $125, $80</td></tr>
+    <tr><td>Demand</td><td>400 to 1,000 in seven outcomes; mean 735</td><td>Normal; mean 12,000, standard deviation 3,000</td><td>Normal; mean 1,000, standard deviation 212</td></tr>
+    <tr><td><var>C<sub>u</sub></var>, <var>C<sub>o</sub></var></td><td>$22, $10</td><td>$50, $30</td><td>$95, $45</td></tr>
+    <tr><td>Critical fractile</td><td>68.75%</td><td>62.5%</td><td>67.9%</td></tr>
+    <tr><td>Optimal quantity</td><td>800</td><td>12,955.9; order 12,956</td><td>1,098</td></tr>
+    <tr><td>In-stock probability</td><td>75%</td><td>62.5%</td><td>67.9%</td></tr>
+    <tr><td>Expected profit</td><td>$14,400</td><td>$508,993</td><td>$84,360</td></tr>
+    <tr><td>Maximum profit</td><td>$16,170</td><td>$600,000</td><td>$95,000</td></tr>
+    <tr><td>Mismatch cost</td><td>$1,770</td><td>$91,007</td><td>$10,640</td></tr>
+  </tbody>
+</table>
+
+<p>Rain jacket with separate stock in the two markets: 569.6 per market, 1,139 in total; expected profit $79,952; mismatch cost $15,048.</p>
+
+<p class="next">Source: the technical note "Inventory Fundamentals: The Newsvendor Model" by Pnina Feldman.</p>
+
+</main>
+</body>
+</html>

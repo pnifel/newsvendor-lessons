@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lesson 6: Using the model</title>
+<link rel="stylesheet" href="../assets/course.css">
+<script src="../assets/quiz.js" defer></script>
+</head>
+<body>
+<main>
+
+<p class="kicker">Inventory fundamentals · Lesson 6 of 6 · about 6 minutes</p>
+<h1>Using the model</h1>
+<p class="lede">By the end of this lesson you can keep the forecast apart from the decision, say what belongs in the overage and underage costs, and name ways to reduce the risk the firm carries.</p>
+
+<p class="lesson-nav"><a href="0001-the-decision-and-the-direct-method.html">1</a> · <a href="0002-marginal-analysis-and-the-critical-fractile.html">2</a> · <a href="0003-normal-demand.html">3</a> · <a href="0004-performance-metrics-and-mismatch-cost.html">4</a> · <a href="0005-pooling.html">5</a> · Lesson 6 · <a href="../reference/newsvendor-reference-sheet.html">Reference sheet</a> · <a href="../game/rain-check.html">Game</a></p>
+
+<span class="note">This lesson covers the section "Managerial Insights" of the technical note "Inventory Fundamentals: The Newsvendor Model" (Feldman). It has no new formulas.</span>
+
+<h2 id="forecast">Forecast and decision</h2>
+
+<p>The order quantity decision should be kept separate from the forecast.</p>
+
+<p>The forecast describes demand: its mean, its uncertainty, the probabilities of the scenarios. The decision then applies the costs of overage and underage to that description to choose the best order quantity.</p>
+
+<p>Firms often mix the two. A manager reports the order quantity and calls it the forecast, because it feels easier to defend.</p>
+
+<h2 id="costs">Estimating the overage and underage costs</h2>
+
+<p>The answer is only as good as the costs that go in, and those costs are often hard to assess.</p>
+
+<p><var>C<sub>u</sub></var> can be more than the unit margin. A stockout can also lose sales of complementary products, disappoint or lose the customer, trigger a contractual penalty, or weaken a platform.</p>
+
+<p><var>C<sub>o</sub></var> reflects the cost of the product that was not sold and the markdown needed to clear it. It also includes disposal, return handling, storage, obsolescence and the capital tied up in stock.</p>
+
+<p>Some cases run against intuition. For some luxury goods, leftover stock also dilutes scarcity and the brand, which raises <var>C<sub>o</sub></var>. For some platform products, <var>C<sub>u</sub></var> is far larger than the unit margin.</p>
+
+<p>Different functions in the organization also experience the two costs differently.</p>
+
+<table class="text">
+  <thead><tr><th>Function</th><th>Mistake it sees most</th><th>How it shows up</th></tr></thead>
+  <tbody>
+    <tr><td>Operations and finance</td><td>Overage</td><td>Write-downs, working capital, a crowded warehouse</td></tr>
+    <tr><td>Sales and marketing</td><td>Underage</td><td>Missed revenue, lost accounts, lower market share</td></tr>
+  </tbody>
+</table>
+
+<p>Each function, left alone, leans toward avoiding the mistake that matters to it most. A good process requires making both costs visible or giving the decision to managers whose incentives reflect the whole business.</p>
+
+<h2 id="design">Business model innovation</h2>
+
+<p>The model takes the uncertainty as given and finds the best order. It also shows what the uncertainty costs: the mismatch cost. That number is a guide to changing the business itself.</p>
+
+<p>Several actions reduce the risk the firm must carry.</p>
+
+<ol class="steps">
+  <li>Get demand information earlier.</li>
+  <li>Split the commitment into stages and create capacity that can react during the season.</li>
+  <li>Pool inventory across markets.</li>
+  <li>Delay the point at which products are differentiated.</li>
+  <li>Encourage customers to substitute one product for another.</li>
+</ol>
+
+<p>Each can lower the mismatch cost and so raise expected profit.</p>
+
+<h2 id="check">Check yourself</h2>
+
+<p>Answer from memory where you can.</p>
+
+<div class="panel">
+
+<div class="quiz" data-answer="a">
+  <p class="quiz-q"><b>1.</b> A manager reports the order quantity and calls it the forecast. What is wrong?</p>
+  <div class="quiz-options">
+    <button type="button" data-key="a">Forecast and decision are mixed</button>
+    <button type="button" data-key="b">The forecast ignores salvage value</button>
+    <button type="button" data-key="c">Demand uncertainty is overstated here</button>
+    <button type="button" data-key="d">The order ignores mean demand</button>
+  </div>
+  <p class="quiz-explain" hidden>The forecast describes demand. The order applies the two costs to it. Reporting one number for both hides how the costs moved the order away from the mean.</p>
+</div>
+
+<div class="quiz" data-answer="c">
+  <p class="quiz-q"><b>2.</b> Which of these belongs in the underage cost?</p>
+  <div class="quiz-options">
+    <button type="button" data-key="a">Markdown on unsold units</button>
+    <button type="button" data-key="b">Storage for leftover stock</button>
+    <button type="button" data-key="c">Lost future customer business</button>
+    <button type="button" data-key="d">Disposal of expired units</button>
+  </div>
+  <p class="quiz-explain" hidden>The underage cost is what a stockout loses. Markdowns, storage and disposal are costs of having too much.</p>
+</div>
+
+<div class="quiz" data-answer="b">
+  <p class="quiz-q"><b>3.</b> Stockouts show up as missed revenue and lost accounts. Which group usually feels this mistake most?</p>
+  <div class="quiz-options">
+    <button type="button" data-key="a">Operations and finance</button>
+    <button type="button" data-key="b">Sales and marketing</button>
+    <button type="button" data-key="c">Warehouse and logistics</button>
+    <button type="button" data-key="d">Accounting and audit</button>
+  </div>
+  <p class="quiz-explain" hidden>Sales and marketing see underage. Operations and finance see overage, as write-downs and working capital.</p>
+</div>
+
+<div class="quiz" data-answer="d">
+  <p class="quiz-q"><b>4.</b> Which action lowers the mismatch cost by reducing uncertainty?</p>
+  <div class="quiz-options">
+    <button type="button" data-key="a">Raise the price</button>
+    <button type="button" data-key="b">Order mean demand</button>
+    <button type="button" data-key="c">Lower salvage value</button>
+    <button type="button" data-key="d">Delay the commitment</button>
+  </div>
+  <p class="quiz-explain" hidden>A later commitment is made with better information, so the stock has less uncertainty to cover. The other three change the costs or the order, not the uncertainty.</p>
+</div>
+
+<div class="quiz" data-answer="a">
+  <p class="quiz-q"><b>5.</b> Which setting fits the newsvendor model least well?</p>
+  <div class="quiz-options">
+    <button type="button" data-key="a">Canned goods restocked weekly</button>
+    <button type="button" data-key="b">Holiday meals prepared ahead</button>
+    <button type="button" data-key="c">Staff booked before event</button>
+    <button type="button" data-key="d">Fashion bought before season</button>
+  </div>
+  <p class="quiz-explain" hidden>Canned goods can be reordered every week and keep their value on the shelf. The model is built for a single commitment with leftovers that lose value, as in Lesson 1.</p>
+</div>
+
+<p class="quiz-score" role="status"></p>
+</div>
+
+<h2 id="game">Play the game</h2>
+
+<p><a href="../game/rain-check.html">Rain Check</a> is a short game on the six lessons. You order rain jackets through five levels: three on the order decision and the critical fractile, and two on pooling. Each level gives you the numbers, so you can calculate the answer or go with your instinct. It takes about 8 minutes.</p>
+
+<h2 id="read">Read next</h2>
+
+<p>The primary source for this lesson is the technical note "Inventory Fundamentals: The Newsvendor Model" by Pnina Feldman, section "Managerial Insights". The note's appendix has the derivations behind the formulas in Lessons 2 to 5.</p>
+
+<p>For laboratory evidence on how people actually place newsvendor orders, see <a href="https://doi.org/10.1287/mnsc.46.3.404.12070">Schweitzer and Cachon (2000)</a>, <i>Management Science</i> 46(3), 404–420.</p>
+
+<p>The <a href="../reference/newsvendor-reference-sheet.html">reference sheet</a> has every formula from the six lessons on one page.</p>
+
+<p>This is the last lesson. To review, go back to <a href="0001-the-decision-and-the-direct-method.html">Lesson 1</a>.</p>
+
+</main>
+</body>
+</html>

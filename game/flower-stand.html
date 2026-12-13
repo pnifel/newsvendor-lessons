@@ -1,0 +1,661 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The Flower Stand Game</title>
+<meta name="description" content="A warm-up before the newsvendor lessons: choose how many bouquets a flower stand makes each day and let three dice decide the demand.">
+<style>
+/* ===== SHARED SHELL (identical in wait-for-it.html and rain-check.html) ===== */
+:root {
+  color-scheme: light;
+  --bg: #f5f2ea; --card: #fffdf8; --ink: #1c1b19; --ink2: #55524c; --muted: #8c8980; --rule: #e3dfd3;
+  --blue: #2a78d6; --orange: #d2501c; --green: #1f8f52; --red: #cf3a3a; --amber: #d99a00; --gold: #e6a100;
+  --accent: var(--blue); --accent-soft: rgba(42,120,214,.10);
+  --serif: "Iowan Old Style", "Palatino Linotype", Palatino, "Book Antiqua", Georgia, serif;
+  --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", "Helvetica Neue", Arial, sans-serif;
+}
+* { box-sizing: border-box; }
+html { font-size: 17px; -webkit-text-size-adjust: 100%; }
+body { margin: 0; background: var(--bg); color: var(--ink); font-family: var(--sans); line-height: 1.5; }
+button { font: inherit; color: inherit; }
+b, strong { font-weight: 650; }
+.app { max-width: 760px; margin: 0 auto; padding: 0 14px 70px; }
+
+/* Top bar: title, level pips, score */
+.hud { position: sticky; top: 0; z-index: 20; background: var(--bg); display: flex; align-items: center; gap: 10px;
+  padding: 10px 2px; border-bottom: 1px solid var(--rule); }
+.hud-title { font-family: var(--serif); font-weight: 600; font-size: 1.05rem; white-space: nowrap; }
+.hud-pips { flex: 1; display: flex; justify-content: center; align-items: center; gap: 5px; }
+.pip { width: 24px; height: 24px; border-radius: 50%; border: 2px solid var(--rule); display: grid; place-items: center;
+  font-size: .66rem; font-weight: 700; color: var(--muted); background: var(--card); }
+.pip.now { border-color: var(--accent); color: var(--accent); }
+.pip.done { background: var(--accent); border-color: var(--accent); color: #fff; }
+.pip-gap { width: 12px; height: 2px; background: var(--rule); }
+.hud-score { font-variant-numeric: tabular-nums; font-weight: 700; white-space: nowrap; font-size: .95rem; }
+.hud-score .star { color: var(--gold); }
+@media (max-width: 520px) { .hud-title { display: none; } .hud-pips { justify-content: flex-start; } }
+
+/* Cards and text */
+.card { background: var(--card); border: 1px solid var(--rule); border-radius: 14px; padding: 20px 20px 22px; margin: 16px 0; }
+.kicker { font-size: .68rem; font-weight: 700; letter-spacing: .09em; text-transform: uppercase; color: var(--accent); margin: 0 0 4px; }
+h1 { font-family: var(--serif); font-weight: 600; font-size: 2.3rem; line-height: 1.1; margin: 0 0 8px; }
+h2 { font-family: var(--serif); font-weight: 600; font-size: 1.5rem; line-height: 1.2; margin: 0 0 10px; }
+h3 { font-size: .95rem; margin: 18px 0 6px; }
+p { margin: 0 0 12px; }
+.lede { font-size: 1.05rem; color: var(--ink2); }
+.small { font-size: .84rem; color: var(--ink2); }
+.center { text-align: center; }
+.hero-emoji { font-size: 3.6rem; line-height: 1; margin: 4px 0 10px; }
+.facts { display: flex; flex-wrap: wrap; gap: 8px; margin: 12px 0 14px; padding: 0; list-style: none; }
+.facts li { background: var(--accent-soft); border-radius: 999px; padding: 5px 12px; font-size: .84rem; font-weight: 600; }
+.ask { font-weight: 650; font-size: 1.02rem; margin: 16px 0 10px; }
+
+/* Buttons */
+.btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 46px; padding: 10px 22px;
+  border-radius: 12px; border: 2px solid var(--accent); background: var(--accent); color: #fff; font-weight: 700; cursor: pointer;
+  transition: transform .08s ease, box-shadow .15s ease; box-shadow: 0 3px 0 rgba(0,0,0,.16); }
+.btn:hover:not(:disabled) { transform: translateY(-1px); }
+.btn:active:not(:disabled) { transform: translateY(2px); box-shadow: 0 1px 0 rgba(0,0,0,.16); }
+.btn:disabled { opacity: .45; cursor: default; }
+.btn.ghost { background: transparent; color: var(--accent); box-shadow: none; }
+.btn.small-btn { min-height: 36px; padding: 5px 14px; font-size: .84rem; border-radius: 10px; }
+.btn-row { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-top: 14px; }
+button:focus-visible, input:focus-visible, a:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+
+/* Choice cards */
+.choices { display: grid; gap: 10px; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); margin: 10px 0 6px; }
+.choices.wide { grid-template-columns: 1fr; }
+/* Choices as rows: emoji, name, description, and a result on the right */
+.choices.rows { grid-template-columns: 1fr; gap: 6px; }
+.choices.rows .choice { flex-direction: row; flex-wrap: wrap; align-items: center; gap: 4px 10px; min-height: 48px; padding: 8px 12px; }
+.choices.rows .c-emoji { margin: 0; }
+.choices.rows .c-title { min-width: 7.2em; }
+.choices.rows .c-desc { flex: 1 1 9em; margin: 0; }
+.choices.rows .c-tag { margin: 0; white-space: nowrap; }
+.choices.rows .c-mark:not(:empty) { margin-top: 0; }
+.choice { text-align: left; background: var(--card); border: 2px solid var(--rule); border-radius: 12px; padding: 12px 14px;
+  cursor: pointer; transition: transform .08s ease, border-color .15s ease, background .15s ease; position: relative; min-height: 58px;
+  display: flex; flex-direction: column; align-items: flex-start; justify-content: flex-start; }
+.choice:hover:not(:disabled) { border-color: var(--accent); transform: translateY(-2px); }
+.choice:disabled { cursor: default; }
+.choice .c-emoji { font-size: 1.5rem; line-height: 1; display: block; margin-bottom: 4px; }
+.choice .c-title { font-weight: 700; display: block; }
+.choice .c-desc { font-size: .82rem; color: var(--ink2); display: block; margin-top: 2px; }
+.choice .c-tag { display: inline-block; margin-top: 6px; font-size: .74rem; font-weight: 700; padding: 2px 8px; border-radius: 8px; line-height: 1.35;
+  background: var(--accent-soft); color: var(--ink); font-variant-numeric: tabular-nums; }
+.choice.picked { border-color: var(--accent); background: var(--accent-soft); }
+.choice.right { border-color: var(--green); background: rgba(31,143,82,.10); }
+.choice.wrong { border-color: var(--red); border-style: dashed; }
+.choice.dim { opacity: .55; }
+.choice .c-mark { display: block; font-size: .78rem; font-weight: 700; }
+.choice .c-mark:not(:empty) { margin-top: 6px; }
+.choice.right .c-mark { color: var(--green); }
+.choice.wrong .c-mark { color: var(--red); }
+
+/* Stat tiles */
+.tiles { display: grid; gap: 8px; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); margin: 14px 0; }
+.tile { background: var(--bg); border: 1px solid var(--rule); border-radius: 10px; padding: 10px 12px; }
+.tile .t-label { font-size: .72rem; color: var(--ink2); line-height: 1.25; min-height: 1.8em; }
+.tile .t-value { font-size: 1.35rem; font-weight: 750; font-variant-numeric: tabular-nums; line-height: 1.2; }
+.tile .t-foot { font-size: .72rem; color: var(--muted); }
+.tile.good .t-value { color: var(--green); }
+.tile.bad .t-value { color: var(--red); }
+
+/* Result block at the end of a level */
+.result { border-top: 2px dashed var(--rule); margin-top: 20px; padding-top: 18px; text-align: center; animation: rise .35s ease both; }
+.stars { font-size: 2.4rem; letter-spacing: 6px; line-height: 1; }
+.stars span { display: inline-block; color: var(--rule); }
+.stars span.on { color: var(--gold); animation: pop .45s cubic-bezier(.2,1.6,.4,1) both; }
+.stars span.on:nth-child(2) { animation-delay: .18s; }
+.stars span.on:nth-child(3) { animation-delay: .36s; }
+.pts { font-weight: 800; font-size: 1.15rem; margin: 6px 0 2px; font-variant-numeric: tabular-nums; }
+.verdict { color: var(--ink2); margin-bottom: 14px; }
+.takeaway { text-align: left; background: var(--accent-soft); border-left: 4px solid var(--accent); border-radius: 0 10px 10px 0;
+  padding: 12px 14px; margin: 14px 0; }
+.takeaway p:last-child { margin-bottom: 0; }
+.takeaway .tk-head { font-size: .7rem; font-weight: 800; letter-spacing: .09em; text-transform: uppercase; color: var(--accent); margin-bottom: 4px; }
+@keyframes pop { 0% { transform: scale(0) rotate(-30deg); } 100% { transform: scale(1) rotate(0); } }
+@keyframes rise { 0% { opacity: 0; transform: translateY(10px); } 100% { opacity: 1; transform: none; } }
+.fade-in { animation: rise .3s ease both; }
+.fade-in, .result, .ask { scroll-margin-top: 64px; }
+
+/* Simple horizontal bar rows (charts): label and value on one line, the bar underneath */
+.bars { display: grid; gap: 10px; margin: 12px 0; }
+.bar-row .b-head { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; font-size: .84rem; margin-bottom: 3px; }
+.bar-row .b-label small { color: var(--muted); font-size: .76rem; margin-left: 6px; }
+.bar-row .b-val { font-weight: 700; font-variant-numeric: tabular-nums; text-align: right; }
+.bar-track { position: relative; height: 14px; background: var(--bg); border-radius: 7px; overflow: hidden; }
+.bar-fill { position: absolute; left: 0; top: 0; bottom: 0; width: 0; background: var(--accent); border-radius: 7px;
+  transition: width 1s cubic-bezier(.2,.8,.2,1); min-width: 3px; }
+.bar-fill.grey { background: #b9b5a8; }
+.bar-fill.green { background: var(--green); }
+.bar-fill.red { background: var(--red); }
+.bar-row.you .b-label { font-weight: 700; }
+.bar-row.you .b-label::after { content: " \2190  your pick"; color: var(--accent); font-size: .74rem; font-weight: 700; }
+
+/* Final screen */
+.rank { font-family: var(--serif); font-size: 1.8rem; font-weight: 600; margin: 4px 0 2px; }
+.big-score { font-size: 3rem; font-weight: 800; font-variant-numeric: tabular-nums; line-height: 1.1; }
+.big-score small { font-size: 1.1rem; color: var(--muted); font-weight: 700; }
+.level-list { list-style: none; padding: 0; margin: 14px auto; max-width: 420px; text-align: left; }
+.level-list li { display: flex; justify-content: space-between; gap: 10px; padding: 6px 0; border-bottom: 1px solid var(--rule); font-size: .9rem; }
+.level-list .ls { color: var(--gold); letter-spacing: 2px; white-space: nowrap; }
+.level-list .ls i { color: var(--rule); font-style: normal; }
+.recap { text-align: left; padding-left: 1.2rem; margin: 8px 0 0; }
+.recap li { margin-bottom: 6px; }
+.toast { position: fixed; left: 50%; bottom: 26px; transform: translateX(-50%); background: var(--ink); color: #fff; padding: 9px 16px;
+  border-radius: 999px; font-size: .86rem; font-weight: 600; z-index: 50; animation: rise .25s ease both; }
+#confetti { position: fixed; inset: 0; pointer-events: none; z-index: 40; }
+footer.fine { text-align: center; color: var(--muted); font-size: .74rem; margin-top: 26px; }
+footer.fine a { color: var(--muted); }
+@media (prefers-reduced-motion: reduce) { * { animation-duration: .01s !important; transition-duration: .01s !important; } }
+/* "The numbers" box */
+.numbers { background: var(--bg); border: 1px solid var(--rule); border-radius: 10px; padding: 10px 14px 10px; margin: 14px 0; font-size: .88rem; }
+.numbers .n-head { font-size: .7rem; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; color: var(--ink2); margin-bottom: 4px; }
+.numbers ul { margin: 0; padding-left: 1.1rem; }
+.numbers li { margin: 3px 0; }
+.numbers details { margin-top: 8px; }
+.numbers summary { cursor: pointer; font-weight: 700; color: var(--accent); }
+.numbers .formula { font-family: var(--serif); font-size: 1rem; margin: 8px 0 0; line-height: 1.6; }
+.numbers .formula.plain { font-family: var(--sans); font-size: .86rem; color: var(--ink2); }
+.numbers sup, .numbers sub { font-size: .72em; line-height: 0; }
+/* ===== END SHARED SHELL ===== */
+
+/* ===== The Flower Stand Game ===== */
+:root { --accent: #2466b8; --accent-soft: rgba(36,102,184,.10); --sold: #1f8f52; --left: #d99a00; --lost: #cf3a3a; }
+.rules { padding-left: 1.2rem; margin: 10px 0 0; }
+.rules li { margin-bottom: 6px; }
+.tile .t-value small { font-size: .8rem; color: var(--muted); font-weight: 700; }
+
+/* Demand columns (distribution and long-run histogram) */
+.cols { display: flex; align-items: flex-end; gap: 3px; height: 150px; margin: 18px 0 0; }
+.col { flex: 1; min-width: 0; height: 100%; display: flex; flex-direction: column; justify-content: flex-end; align-items: center; position: relative; }
+.col .c-val { font-size: .6rem; color: var(--ink2); font-variant-numeric: tabular-nums; line-height: 1.2; white-space: nowrap; }
+.col .c-bar { width: 100%; background: var(--accent); opacity: .8; border-radius: 4px 4px 0 0; transition: height .15s linear, background .2s ease; }
+.col .c-bar.left { background: var(--left); }
+.col .c-bar.exact { background: var(--sold); }
+.col .c-bar.lost { background: var(--lost); }
+.col .c-ghost { position: absolute; left: 0; right: 0; border-top: 2px solid var(--ink); opacity: .55; }
+.col-x { display: flex; gap: 3px; border-top: 1.5px solid var(--rule); padding-top: 2px; }
+.col-x span { flex: 1; min-width: 0; text-align: center; font-size: .7rem; color: var(--ink2); font-variant-numeric: tabular-nums; }
+.col-x span.pick { font-weight: 800; color: #fff; background: var(--ink); border-radius: 4px; }
+.axis-name { text-align: center; font-size: .72rem; color: var(--muted); margin: 2px 0 0; }
+.legend { display: flex; flex-wrap: wrap; gap: 4px 16px; font-size: .76rem; color: var(--ink2); margin: 8px 0 0; padding: 0; list-style: none; }
+.legend i { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 5px; }
+
+table.dist { border-collapse: collapse; width: 100%; margin-top: 8px; font-variant-numeric: tabular-nums; font-size: .84rem; }
+table.dist th, table.dist td { text-align: right; padding: 3px 8px; border-bottom: 1px solid var(--rule); }
+table.dist th:first-child, table.dist td:first-child { text-align: left; }
+
+/* Number picker */
+.pick-grid { display: grid; grid-template-columns: repeat(8, 1fr); gap: 6px; margin: 8px 0 10px; }
+.num { min-height: 44px; border-radius: 10px; border: 2px solid var(--rule); background: var(--card); font-weight: 750; cursor: pointer;
+  font-variant-numeric: tabular-nums; position: relative; padding: 0; }
+.num:hover { border-color: var(--accent); }
+.num.on { background: var(--accent); border-color: var(--accent); color: #fff; }
+.num.first:not(.on) { border-style: dashed; border-color: var(--ink2); }
+
+/* Dice */
+.dice-row { display: flex; justify-content: center; align-items: center; gap: 14px; margin: 14px 0 8px; }
+.die { width: 62px; height: 62px; border-radius: 13px; background: #fff; border: 2px solid var(--ink); padding: 7px; display: grid;
+  grid-template-columns: repeat(3, 1fr); grid-template-rows: repeat(3, 1fr); box-shadow: 0 4px 0 rgba(0,0,0,.18); }
+.die i { width: 9px; height: 9px; border-radius: 50%; place-self: center; background: transparent; }
+.die i.p { background: var(--ink); }
+.die.rolling { animation: tumble .36s linear infinite; }
+.die.rolling:nth-child(2) { animation-direction: reverse; animation-duration: .31s; }
+.die.rolling:nth-child(3) { animation-duration: .42s; }
+.die.landed { animation: land .3s ease both; }
+@keyframes tumble { 0% { transform: translateY(0) rotate(0); } 25% { transform: translateY(-12px) rotate(90deg); }
+  50% { transform: translateY(0) rotate(180deg); } 75% { transform: translateY(-7px) rotate(270deg); } 100% { transform: translateY(0) rotate(360deg); } }
+@keyframes land { 0% { transform: scale(1.18); } 100% { transform: scale(1); } }
+.demand-line { text-align: center; font-size: 1.05rem; min-height: 1.6em; margin: 0 0 6px; font-variant-numeric: tabular-nums; }
+
+/* Shelf and customers */
+.shelf-label { font-size: .72rem; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; color: var(--ink2); margin: 8px 0 4px; }
+.shelf, .queue { display: grid; grid-template-columns: repeat(9, 1fr); gap: 5px; }
+.spot { min-height: 58px; border-radius: 9px; border: 1.5px solid var(--rule); background: var(--bg); display: flex; flex-direction: column;
+  align-items: center; justify-content: center; transition: background .2s ease, border-color .2s ease; }
+.spot .e { font-size: 1.55rem; line-height: 1.1; transition: opacity .2s ease, transform .25s ease; }
+.spot .t { font-size: .64rem; font-weight: 800; min-height: 1.2em; font-variant-numeric: tabular-nums; text-align: center; line-height: 1.15; }
+.spot.sold { background: rgba(31,143,82,.14); border-color: var(--sold); }
+.spot.sold .e { opacity: .22; transform: translateY(-3px); }
+.spot.sold .t { color: var(--sold); }
+.spot.left { background: rgba(217,154,0,.16); border-color: var(--left); }
+.spot.left .t { color: #8a6100; }
+.queue { min-height: 0; margin-top: 6px; }
+.queue .spot { border-style: dashed; border-color: var(--lost); background: rgba(207,58,58,.08); animation: pop .3s ease both; }
+.queue .spot .t { color: var(--lost); }
+.ledger { margin: 12px auto 0; max-width: 430px; font-size: .9rem; font-variant-numeric: tabular-nums; min-height: 108px; }
+.ledger div { display: flex; justify-content: space-between; gap: 10px; padding: 2px 0; }
+.ledger .total { border-top: 1.5px solid var(--ink); font-weight: 800; margin-top: 2px; padding-top: 4px; }
+
+/* Ten-day strip */
+.strip { display: flex; gap: 5px; margin-top: 8px; }
+.day { flex: 1; min-width: 0; text-align: center; }
+.day .stack { height: 120px; position: relative; background: var(--bg); border-radius: 6px; overflow: hidden; }
+.day .seg { position: absolute; left: 0; right: 0; }
+.day .seg.sold { background: var(--sold); }
+.day .seg.left { background: rgba(217,154,0,.45); }
+.day .seg.lost { background: var(--lost); }
+.day .qline { position: absolute; left: 0; right: 0; border-top: 2px dashed var(--ink); opacity: .65; }
+.day .d-num { font-size: .72rem; font-weight: 800; min-height: 1.3em; font-variant-numeric: tabular-nums; }
+.day .d-name { font-size: .66rem; color: var(--muted); }
+.day.now .d-name { color: var(--accent); font-weight: 800; }
+
+/* Profit by quantity, one row per quantity */
+.qrows { margin: 8px 0; display: grid; gap: 3px; }
+.qrow { display: grid; grid-template-columns: 1.6em 1fr 4.4em 6.2em; gap: 8px; align-items: center; font-size: .8rem; font-variant-numeric: tabular-nums; }
+.qrow .k { font-weight: 800; text-align: right; }
+.qrow .track { height: 13px; background: var(--bg); border-radius: 7px; overflow: hidden; }
+.qrow .fill { height: 100%; width: 0; border-radius: 7px; background: #b9b5a8; transition: width .8s cubic-bezier(.2,.8,.2,1); }
+.qrow .v { text-align: right; }
+.qrow .tag { font-size: .68rem; font-weight: 800; color: var(--ink2); white-space: nowrap; }
+.qrow.you .fill { background: var(--accent); }
+.qrow.you .k, .qrow.you .v { color: var(--accent); }
+.qrow.best .fill { background: var(--sold); }
+.qrow.best.you .fill { background: linear-gradient(90deg, var(--accent) 0 50%, var(--sold) 50% 100%); }
+
+a.btn { text-decoration: none; }
+.btn[hidden] { display: none; }
+@media (max-width: 560px) {
+  .pick-grid { grid-template-columns: repeat(4, 1fr); }
+  .shelf, .queue { grid-template-columns: repeat(6, 1fr); }
+  .col .c-val { font-size: .52rem; writing-mode: vertical-rl; transform: rotate(180deg); }
+  .die { width: 56px; height: 56px; }
+  .strip { gap: 3px; }
+}
+</style>
+</head>
+<body>
+<div class="app">
+  <header class="hud">
+    <span class="hud-title">The Flower Stand</span>
+    <span class="hud-pips" id="pips" aria-hidden="true"></span>
+    <span class="hud-score" id="score"></span>
+  </header>
+  <main id="screen"></main>
+  <footer class="fine">A warm-up for <a href="../lessons/0001-the-decision-and-the-direct-method.html">Lesson 1</a></footer>
+</div>
+
+<script>
+"use strict";
+/* Money is kept in cents. */
+const PRICE = 1500, COST = 500, SALVAGE = 100, NDAYS = 10, LONG_DAYS = 1000;
+const QS = Array.from({ length: 16 }, (_, i) => i + 3);
+const WAYS = {};
+for (let a = 1; a <= 6; a++) for (let b = 1; b <= 6; b++) for (let c = 1; c <= 6; c++) WAYS[a + b + c] = (WAYS[a + b + c] || 0) + 1;
+
+const prob = d => WAYS[d] / 216;
+const cdf = q => QS.filter(d => d <= q).reduce((s, d) => s + prob(d), 0);
+const profit = (q, d) => PRICE * Math.min(q, d) + SALVAGE * Math.max(q - d, 0) - COST * q;
+const expected = q => QS.reduce((s, d) => s + prob(d) * profit(q, d), 0);
+const BEST_Q = QS.reduce((b, q) => expected(q) > expected(b) ? q : b, QS[0]);
+
+// whole dollars when the amount is whole; averages are always shown with cents
+const money = (c, dec = Number.isInteger(c / 100) ? 0 : 2) => (c < 0 ? "−" : "") + "$" + (Math.abs(c) / 100).toLocaleString("en-US", { minimumFractionDigits: dec, maximumFractionDigits: dec });
+const avgMoney = c => money(c, 2);
+const pct = x => (100 * x).toFixed(1) + "%";
+const $ = id => document.getElementById(id);
+const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+let S;
+function reset() { S = { q: null, final: null, days: [], pending: null, pace: 1, auto: false, busy: false, token: 0 }; }
+
+const rollDie = () => 1 + Math.floor(Math.random() * 6);
+const rollDay = () => { const dice = [rollDie(), rollDie(), rollDie()]; return { dice, d: dice[0] + dice[1] + dice[2] }; };
+const total = () => S.days.reduce((s, x) => s + profit(S.q, x.d), 0);
+
+function frame(step, html) {
+  $("pips").innerHTML = [1, 2, 3, 4].map(i => `<span class="pip ${i < step ? "done" : i === step ? "now" : ""}">${i}</span>`).join("");
+  $("screen").innerHTML = html;
+  window.scrollTo(0, 0);
+}
+function score(text) { $("score").textContent = text; }
+
+const factTiles = () => `
+  <div class="tiles">
+    <div class="tile"><div class="t-label">A bouquet sells for</div><div class="t-value">$15</div></div>
+    <div class="tile"><div class="t-label">Its flowers cost</div><div class="t-value">$5</div></div>
+    <div class="tile"><div class="t-label">Left over in the last hour, it sells for</div><div class="t-value">$1</div></div>
+  </div>`;
+
+const calcBox = () => `
+  <div class="numbers">
+    <details>
+      <summary>If you would rather calculate than guess</summary>
+      <p class="formula plain">Suppose you make Q bouquets and D customers come. The day's profit is</p>
+      <p class="formula">$15 &times; (smaller of D and Q) + $1 &times; (bouquets left over) &minus; $5 &times; Q</p>
+      <p class="formula plain">To find what Q earns on an average day, work out this profit for each demand from 3 to 18, multiply each by the probability of that demand, and add them up.</p>
+    </details>
+  </div>`;
+
+function columns(values, labels, max, cls) {
+  return `<div class="cols">${QS.map((d, i) => `<div class="col"><span class="c-val">${labels[i]}</span><div class="c-bar ${cls ? cls(d) : ""}" style="height:${Math.max(0, 118 * values[i] / max)}px"></div></div>`).join("")}</div>
+    <div class="col-x">${QS.map(d => `<span data-d="${d}">${d}</span>`).join("")}</div>
+    <div class="axis-name">customers in a day</div>`;
+}
+
+/* ---------- Screen 1: the story ---------- */
+function screenStory() {
+  score("");
+  frame(1, `
+    <section class="card fade-in center">
+      <p class="kicker">Warm-up &middot; before Lesson 1 &middot; about 5 minutes</p>
+      <div class="hero-emoji" aria-hidden="true">&#128144;</div>
+      <h1>The Flower Stand</h1>
+      <p class="lede">You own a small flower stand. Your best seller is a bouquet that you put together each morning from fresh flowers.</p>
+      <p>You are about to leave on a two-week summer vacation. While you are away, your staff will open the stand on <b>${NDAYS} days</b>.</p>
+      <p>You have to leave them one instruction: <b>how many bouquets to make each day</b>. They will make the same number every day.</p>
+      <div class="btn-row" style="justify-content:center"><button class="btn" id="go">See the numbers</button></div>
+    </section>`);
+  $("go").onclick = screenChoose;
+}
+
+/* ---------- Screen 2: economics, demand, choice ---------- */
+function screenChoose() {
+  score("");
+  frame(2, `
+    <section class="card fade-in">
+      <p class="kicker">Your product</p>
+      <h2>What a bouquet brings in and costs</h2>
+      ${factTiles()}
+      <ul class="rules">
+        <li>Your staff make the bouquets in the morning. They cannot make more during the day.</li>
+        <li>Flowers wilt, so you never sell yesterday's bouquets. In the last hour of the day the price of any left over drops to $1, and they all sell.</li>
+        <li>Customers are impatient. A customer who finds no bouquet leaves, and the sale is lost.</li>
+      </ul>
+    </section>
+    <section class="card">
+      <p class="kicker">Your customers</p>
+      <h2>Demand is random</h2>
+      <p>The number of customers who want a bouquet changes from day to day, but its distribution does not. It behaves like the <b>total of three dice</b>: anywhere from 3 to 18, and 10.5 on average.</p>
+      <p class="small">The height of each bar is the chance, in percent, of that demand on any day.</p>
+      <div id="dist"></div>
+      <div class="numbers"><details><summary>Show the table</summary>
+        <table class="dist"><thead><tr><th>Demand</th><th>Ways out of 216</th><th>Probability</th><th>Cumulative probability</th></tr></thead>
+        <tbody>${QS.map(d => `<tr><td>${d}</td><td>${WAYS[d]}</td><td>${pct(prob(d))}</td><td>${pct(cdf(d))}</td></tr>`).join("")}</tbody></table>
+      </details></div>
+    </section>
+    <section class="card">
+      <h2>How many bouquets should your staff make each day?</h2>
+      <div class="pick-grid" id="grid">${QS.map(q => `<button class="num" data-q="${q}" aria-pressed="false">${q}</button>`).join("")}</div>
+      <p class="readout" id="risk" aria-live="polite">Pick a number.</p>
+      ${calcBox()}
+      <div class="btn-row"><button class="btn" id="open" disabled>Open the stand</button></div>
+    </section>`);
+
+  const draw = () => {
+    const q = S.q;
+    $("dist").innerHTML = columns(QS.map(prob), QS.map(d => (100 * prob(d)).toFixed(1)), prob(10), q === null ? null : d => d < q ? "left" : d === q ? "exact" : "lost") +
+      (q === null ? "" : `<ul class="legend"><li><i style="background:var(--left)"></i>you have bouquets left over</li><li><i style="background:var(--sold)"></i>you make exactly enough</li><li><i style="background:var(--lost)"></i>you run out and turn customers away</li></ul>`);
+    if (q !== null) $("dist").querySelector(`.col-x span[data-d="${q}"]`).classList.add("pick");
+  };
+  const choose = q => {
+    S.q = q;
+    $("grid").querySelectorAll(".num").forEach(b => { const on = +b.dataset.q === q; b.classList.toggle("on", on); b.setAttribute("aria-pressed", on); });
+    $("risk").innerHTML = `You picked <b>${q}</b> bouquets a day.`;
+    $("open").disabled = false;
+    draw();
+  };
+  $("grid").onclick = e => { const b = e.target.closest(".num"); if (b) choose(+b.dataset.q); };
+  $("open").onclick = screenShop;
+  draw();
+  if (S.q !== null) choose(S.q);
+}
+
+/* ---------- Screen 3: ten days of dice ---------- */
+const PIPS = { 1: [4], 2: [2, 6], 3: [2, 4, 6], 4: [0, 2, 6, 8], 5: [0, 2, 4, 6, 8], 6: [0, 2, 3, 5, 6, 8] };
+function face(el, n) { el.innerHTML = Array.from({ length: 9 }, (_, i) => `<i class="${PIPS[n].includes(i) ? "p" : ""}"></i>`).join(""); el.setAttribute("aria-label", "die showing " + n); }
+const sleep = ms => new Promise(r => setTimeout(r, ms * S.pace));
+
+function shelfHTML() {
+  return Array.from({ length: S.q }, () => `<div class="spot"><span class="e" aria-hidden="true">&#128144;</span><span class="t"></span></div>`).join("");
+}
+
+function strip() {
+  const H = 120, u = H / 18;
+  $("strip").innerHTML = Array.from({ length: NDAYS }, (_, i) => {
+    const x = S.days[i];
+    let segs = "";
+    if (x) {
+      const sold = Math.min(S.q, x.d);
+      segs = `<div class="seg sold" style="bottom:0;height:${sold * u}px"></div>` +
+        (x.d < S.q ? `<div class="seg left" style="bottom:${sold * u}px;height:${(S.q - x.d) * u}px"></div>` : "") +
+        (x.d > S.q ? `<div class="seg lost" style="bottom:${sold * u}px;height:${(x.d - S.q) * u}px"></div>` : "");
+    }
+    return `<div class="day ${i === S.days.length ? "now" : ""}"><div class="d-num">${x ? x.d : ""}</div><div class="stack">${segs}<div class="qline" style="bottom:${S.q * u - 1}px"></div></div><div class="d-name">day ${i + 1}</div></div>`;
+  }).join("");
+}
+
+function screenShop() {
+  S.days = []; S.pending = null; S.auto = false; S.busy = false; S.token++;
+  score(money(0));
+  frame(3, `
+    <section class="card fade-in">
+      <p class="kicker" id="dayKicker">Day 1 of ${NDAYS}</p>
+      <h2>Your staff make ${S.q} bouquets a day</h2>
+      <div class="dice-row" role="group" aria-label="three dice"><div class="die" role="img"></div><div class="die" role="img"></div><div class="die" role="img"></div></div>
+      <p class="demand-line" id="demand" aria-live="polite">Roll the dice to see how many customers come.</p>
+      <div class="shelf-label">At the stand this morning</div>
+      <div class="shelf" id="shelf">${shelfHTML()}</div>
+      <div class="queue" id="queue"></div>
+      <div class="ledger" id="ledger" aria-live="polite"></div>
+      <div class="btn-row" style="justify-content:center">
+        <button class="btn" id="roll">Roll the dice for day 1</button>
+        <button class="btn ghost" id="auto">Play all ${NDAYS} days</button>
+      </div>
+      <div class="btn-row" style="justify-content:center">
+        <button class="btn ghost small-btn" id="speed" aria-pressed="${S.pace < 1}">${S.pace < 1 ? "Slower" : "Faster"}</button>
+        <button class="btn ghost small-btn" id="skip">Skip to the results</button>
+      </div>
+      <div class="shelf-label" style="margin-top:20px">Your ${NDAYS} days</div>
+      <div class="strip" id="strip"></div>
+      <ul class="legend">
+        <li><i style="background:var(--sold)"></i>sold at $15</li>
+        <li><i style="background:rgba(217,154,0,.55)"></i>left over, sold at $1</li>
+        <li><i style="background:var(--lost)"></i>customers turned away</li>
+        <li>dashed line: the ${S.q} you make</li>
+      </ul>
+    </section>`);
+  document.querySelectorAll(".die").forEach((el, i) => face(el, i + 2));
+  strip();
+  $("roll").onclick = () => { if (S.days.length >= NDAYS) screenResults(); else playDay(); };
+  $("auto").onclick = () => { S.auto = true; $("auto").disabled = true; if (!S.busy) playDay(); };
+  $("speed").onclick = () => { S.pace = S.pace < 1 ? 1 : 0.3; $("speed").textContent = S.pace < 1 ? "Slower" : "Faster"; $("speed").setAttribute("aria-pressed", S.pace < 1); };
+  $("skip").onclick = () => {
+    S.token++; S.busy = false; S.auto = false;
+    if (S.pending) { S.days.push(S.pending); S.pending = null; }
+    while (S.days.length < NDAYS) S.days.push(rollDay());
+    screenResults();
+  };
+}
+
+async function playDay() {
+  if (S.busy || S.days.length >= NDAYS) return;
+  S.busy = true;
+  const my = S.token, gone = () => my !== S.token;
+  const n = S.days.length + 1, today = rollDay(), q = S.q, d = today.d;
+  S.pending = today;
+  $("roll").disabled = true;
+  $("dayKicker").textContent = `Day ${n} of ${NDAYS}`;
+  $("shelf").innerHTML = shelfHTML();
+  $("queue").innerHTML = "";
+  $("ledger").innerHTML = "";
+  $("demand").textContent = "Rolling…";
+
+  const dice = [...document.querySelectorAll(".die")];
+  if (!reduceMotion) {
+    dice.forEach(el => { el.classList.remove("landed"); el.classList.add("rolling"); });
+    for (let k = 0; k < 11; k++) { dice.forEach(el => face(el, rollDie())); await sleep(90); if (gone()) return; }
+  }
+  for (let i = 0; i < 3; i++) {
+    dice[i].classList.remove("rolling"); face(dice[i], today.dice[i]); dice[i].classList.add("landed");
+    for (let j = i + 1; j < 3; j++) face(dice[j], rollDie());
+    await sleep(320); if (gone()) return;
+  }
+  $("demand").innerHTML = `${today.dice.join(" + ")} = <b>${d} customers</b> today`;
+  await sleep(650); if (gone()) return;
+
+  const spots = [...$("shelf").children];
+  for (let i = 0; i < Math.min(q, d); i++) { spots[i].classList.add("sold"); spots[i].querySelector(".t").textContent = "$15"; await sleep(130); if (gone()) return; }
+  if (d < q) {
+    await sleep(350); if (gone()) return;
+    for (let i = d; i < q; i++) { spots[i].classList.add("left"); spots[i].querySelector(".t").textContent = "$1"; await sleep(110); if (gone()) return; }
+  }
+  for (let i = q; i < d; i++) {
+    $("queue").insertAdjacentHTML("beforeend", `<div class="spot"><span class="e" aria-hidden="true">&#128577;</span><span class="t">no bouquet</span></div>`);
+    await sleep(140); if (gone()) return;
+  }
+  await sleep(250); if (gone()) return;
+
+  const sold = Math.min(q, d), left = Math.max(q - d, 0), lost = Math.max(d - q, 0);
+  $("ledger").innerHTML = `
+    <div><span>${sold} sold at $15</span><span>${money(PRICE * sold)}</span></div>
+    <div><span>${left} left over, sold at $1</span><span>${money(SALVAGE * left)}</span></div>
+    <div><span>flowers for ${q} at $5 each</span><span>${money(-COST * q)}</span></div>
+    <div class="total"><span>Profit on day ${n}</span><span>${money(profit(q, d))}</span></div>
+    ${lost ? `<div style="color:var(--lost)"><span>${lost} customer${lost > 1 ? "s" : ""} turned away</span><span></span></div>` : ""}`;
+  S.days.push(today); S.pending = null;
+  score(money(total()));
+  strip();
+  S.busy = false;
+
+  const done = S.days.length >= NDAYS;
+  $("roll").disabled = false;
+  $("roll").textContent = done ? "See how your vacation went" : `Roll the dice for day ${n + 1}`;
+  if (done) { S.auto = false; $("auto").hidden = true; $("skip").hidden = true; $("speed").hidden = true; return; }
+  if (S.auto) {
+    $("roll").disabled = true;
+    await sleep(1100); if (gone()) return;
+    playDay();
+  }
+}
+
+/* ---------- Profit by quantity ---------- */
+function qRows(values, fmt, youQ, bestQs, tags) {
+  const max = Math.max(...values);
+  return `<div class="qrows">${QS.map((q, i) => `<div class="qrow ${q === youQ ? "you" : ""} ${bestQs.includes(q) ? "best" : ""}">
+    <span class="k">${q}</span><span class="track"><span class="fill" style="display:block" data-w="${Math.max(0, 100 * values[i] / max)}"></span></span>
+    <span class="v">${fmt(values[i])}</span><span class="tag">${tags(q)}</span></div>`).join("")}</div>`;
+}
+const grow = () => setTimeout(() => document.querySelectorAll(".qrow .fill").forEach(el => el.style.width = el.dataset.w + "%"), 60);
+
+/* ---------- Screen 3b: after the vacation ---------- */
+function screenResults() {
+  const q = S.q, sum = f => S.days.reduce((s, x) => s + f(x.d), 0);
+  const totals = QS.map(k => S.days.reduce((s, x) => s + profit(k, x.d), 0));
+  const top = Math.max(...totals), bestQs = QS.filter((k, i) => totals[i] === top), mine = total();
+  const avg = sum(d => d) / NDAYS;
+  S.final = null;
+  score(money(mine));
+  frame(3, `
+    <section class="card fade-in">
+      <p class="kicker">Your vacation</p>
+      <h2>You made ${money(mine)} in ${NDAYS} days</h2>
+      <div class="tiles">
+        <div class="tile"><div class="t-label">Sold at $15</div><div class="t-value">${sum(d => Math.min(q, d))}</div></div>
+        <div class="tile"><div class="t-label">Left over, sold at $1</div><div class="t-value">${sum(d => Math.max(q - d, 0))}</div></div>
+        <div class="tile"><div class="t-label">Customers turned away</div><div class="t-value">${sum(d => Math.max(d - q, 0))}</div></div>
+        <div class="tile"><div class="t-label">Average demand in your ${NDAYS} days</div><div class="t-value">${avg.toFixed(1)}</div></div>
+      </div>
+      <h3>The same ${NDAYS} days with every other number</h3>
+      <p class="small">Profit over your ${NDAYS} days, had you made each number, with the dice falling as they did.</p>
+      ${qRows(totals, money, q, bestQs, k => k === q ? (bestQs.includes(k) ? "yours, most" : "yours") : bestQs.includes(k) ? "most" : "")}
+      <p>With these dice, ${bestQs.join(" or ")} would have earned the most: ${money(top)}. Another ${NDAYS} days can point to a different number, and you have to choose before you see the dice.</p>
+    </section>
+    <section class="card">
+      <h2>Now choose for the long run</h2>
+      <p>Suppose your staff will follow your instruction every day from now on. How many should they make? Keep ${q} or change it.</p>
+      <div class="pick-grid" id="grid">${QS.map(k => `<button class="num ${k === q ? "first" : ""}" data-q="${k}" aria-pressed="false">${k}</button>`).join("")}</div>
+      ${calcBox()}
+      <div class="btn-row"><button class="btn" id="long" disabled>See the long run</button></div>
+    </section>`);
+  grow();
+  $("grid").onclick = e => {
+    const b = e.target.closest(".num"); if (!b) return;
+    S.final = +b.dataset.q;
+    $("grid").querySelectorAll(".num").forEach(x => { const on = x === b; x.classList.toggle("on", on); x.setAttribute("aria-pressed", on); });
+    $("long").disabled = false;
+  };
+  $("long").onclick = screenLong;
+}
+
+/* ---------- Screen 4: the long run ---------- */
+function screenLong() {
+  const q = S.final, counts = {};
+  QS.forEach(d => counts[d] = 0);
+  let day = 0, sum = 0, timer = null;
+  score("");
+  frame(4, `
+    <section class="card fade-in">
+      <p class="kicker">The long run</p>
+      <h2>${LONG_DAYS.toLocaleString("en-US")} days of making ${q}</h2>
+      <div class="tiles">
+        <div class="tile"><div class="t-label">Days rolled</div><div class="t-value" id="nd">0</div></div>
+        <div class="tile"><div class="t-label">Average profit per day so far</div><div class="t-value" id="av">&ndash;</div></div>
+      </div>
+      <p class="small">Bars: the share of days, in percent, with each demand so far. Black marks: the probabilities of three dice.</p>
+      <div id="hist"></div>
+      <div class="btn-row" style="justify-content:center"><button class="btn ghost small-btn" id="jump">Skip</button></div>
+    </section>
+    <div id="reveal"></div>`);
+
+  const draw = () => {
+    const max = Math.max(prob(10) * 1.35, ...QS.map(d => day ? counts[d] / day : 0));
+    $("hist").innerHTML = columns(QS.map(d => day ? counts[d] / day : 0), QS.map(d => day ? (100 * counts[d] / day).toFixed(1) : ""), max);
+    [...$("hist").querySelectorAll(".col")].forEach((c, i) => c.insertAdjacentHTML("beforeend", `<span class="c-ghost" style="bottom:${118 * prob(QS[i]) / max}px"></span>`));
+    $("nd").textContent = day.toLocaleString("en-US");
+    $("av").textContent = day ? avgMoney(sum / day) : "–";
+  };
+  const advance = k => { for (let i = 0; i < k && day < LONG_DAYS; i++) { const d = rollDay().d; counts[d]++; sum += profit(q, d); day++; } };
+  const finish = () => { clearInterval(timer); advance(LONG_DAYS); draw(); $("jump").hidden = true; reveal(sum / day); };
+  $("jump").onclick = finish;
+  draw();
+  if (reduceMotion) { finish(); return; }
+  const mine = S.token;
+  timer = setInterval(() => {
+    if (mine !== S.token || !$("hist")) { clearInterval(timer); return; }
+    advance(day < 10 ? 1 : day < 100 ? 5 : 20);
+    draw();
+    if (day >= LONG_DAYS) finish();
+  }, 90);
+}
+
+function reveal(rolled) {
+  const q = S.final, first = S.q, values = QS.map(expected), best = expected(BEST_Q);
+  const gap = best - expected(q);
+  const verdict = q === BEST_Q ? `That is the number that earns the most.`
+    : gap < 1 ? `That is less than one cent a day short of the best number, ${BEST_Q}.`
+    : `That is ${avgMoney(gap)} a day less than the best number, ${BEST_Q}, or ${money(gap * 100, 0)} over 100 days.`;
+  const tags = k => [k === q ? "yours" : "", k === first && first !== q ? "first pick" : "", k === BEST_Q ? "best" : ""].filter(Boolean).join(", ");
+  $("reveal").innerHTML = `
+    <section class="card fade-in">
+      <h2>What each number earns on an average day</h2>
+      <p>Your ${LONG_DAYS.toLocaleString("en-US")} days averaged ${avgMoney(rolled)} a day. Over very many days, making <b>${q}</b> earns <b>${avgMoney(expected(q))}</b> a day. ${verdict}${first !== q ? ` Your first pick, ${first}, earns ${avgMoney(expected(first))} a day.` : ""}</p>
+      ${qRows(values, avgMoney, q, [BEST_Q], tags)}
+      <div class="takeaway">
+        <div class="tk-head">Takeaway</div>
+        <p><b>Ten days are mostly luck.</b> The same instruction can look good in one vacation and poor in the next. Judge it by what it earns on average over many days.</p>
+        <p><b>The best number is ${BEST_Q}, although demand averages 10.5.</b></p>
+        <p><b>The two mistakes do not cost the same.</b> A customer you turn away costs you the $15 &minus; $5 = $10 you would have made. A bouquet left over costs you $5 &minus; $1 = $4. So it pays to make more than the average demand. The first cost is the underage cost, and the second is the overage cost.</p>
+      </div>
+      <h3>Before you read Lesson 1, think about this</h3>
+      <ul class="rules">
+        <li>The flowers in a bouquet now cost $9 instead of $5. Would you make more or fewer than before?</li>
+        <li>A nursing home offers to buy every bouquet left over for $3 instead of $1. What happens to your number?</li>
+      </ul>
+      <div class="btn-row">
+        <a class="btn" href="../lessons/0001-the-decision-and-the-direct-method.html">Read Lesson 1</a>
+        <button class="btn ghost" id="again">Play again</button>
+      </div>
+    </section>`;
+  grow();
+  $("again").onclick = () => { S.token++; const pace = S.pace; reset(); S.pace = pace; screenStory(); };
+}
+
+reset();
+screenStory();
+</script>
+</body>
+</html>

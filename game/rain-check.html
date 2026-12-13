@@ -1,0 +1,1088 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Rain Check: the newsvendor game</title>
+<meta name="description" content="A five-level game for the lessons on Inventory Fundamentals: ordering under uncertain demand and what pooling does to the mismatch cost.">
+<style>
+/* ===== SHARED SHELL (identical in wait-for-it.html and rain-check.html) ===== */
+:root {
+  color-scheme: light;
+  --bg: #f5f2ea; --card: #fffdf8; --ink: #1c1b19; --ink2: #55524c; --muted: #8c8980; --rule: #e3dfd3;
+  --blue: #2a78d6; --orange: #d2501c; --green: #1f8f52; --red: #cf3a3a; --amber: #d99a00; --gold: #e6a100;
+  --accent: var(--blue); --accent-soft: rgba(42,120,214,.10);
+  --serif: "Iowan Old Style", "Palatino Linotype", Palatino, "Book Antiqua", Georgia, serif;
+  --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", "Helvetica Neue", Arial, sans-serif;
+}
+* { box-sizing: border-box; }
+html { font-size: 17px; -webkit-text-size-adjust: 100%; }
+body { margin: 0; background: var(--bg); color: var(--ink); font-family: var(--sans); line-height: 1.5; }
+button { font: inherit; color: inherit; }
+b, strong { font-weight: 650; }
+.app { max-width: 760px; margin: 0 auto; padding: 0 14px 70px; }
+
+/* Top bar: title, level pips, score */
+.hud { position: sticky; top: 0; z-index: 20; background: var(--bg); display: flex; align-items: center; gap: 10px;
+  padding: 10px 2px; border-bottom: 1px solid var(--rule); }
+.hud-title { font-family: var(--serif); font-weight: 600; font-size: 1.05rem; white-space: nowrap; }
+.hud-pips { flex: 1; display: flex; justify-content: center; align-items: center; gap: 5px; }
+.pip { width: 24px; height: 24px; border-radius: 50%; border: 2px solid var(--rule); display: grid; place-items: center;
+  font-size: .66rem; font-weight: 700; color: var(--muted); background: var(--card); }
+.pip.now { border-color: var(--accent); color: var(--accent); }
+.pip.done { background: var(--accent); border-color: var(--accent); color: #fff; }
+.pip-gap { width: 12px; height: 2px; background: var(--rule); }
+.hud-score { font-variant-numeric: tabular-nums; font-weight: 700; white-space: nowrap; font-size: .95rem; }
+.hud-score .star { color: var(--gold); }
+@media (max-width: 520px) { .hud-title { display: none; } .hud-pips { justify-content: flex-start; } }
+
+/* Cards and text */
+.card { background: var(--card); border: 1px solid var(--rule); border-radius: 14px; padding: 20px 20px 22px; margin: 16px 0; }
+.kicker { font-size: .68rem; font-weight: 700; letter-spacing: .09em; text-transform: uppercase; color: var(--accent); margin: 0 0 4px; }
+h1 { font-family: var(--serif); font-weight: 600; font-size: 2.3rem; line-height: 1.1; margin: 0 0 8px; }
+h2 { font-family: var(--serif); font-weight: 600; font-size: 1.5rem; line-height: 1.2; margin: 0 0 10px; }
+h3 { font-size: .95rem; margin: 18px 0 6px; }
+p { margin: 0 0 12px; }
+.lede { font-size: 1.05rem; color: var(--ink2); }
+.small { font-size: .84rem; color: var(--ink2); }
+.center { text-align: center; }
+.hero-emoji { font-size: 3.6rem; line-height: 1; margin: 4px 0 10px; }
+.facts { display: flex; flex-wrap: wrap; gap: 8px; margin: 12px 0 14px; padding: 0; list-style: none; }
+.facts li { background: var(--accent-soft); border-radius: 999px; padding: 5px 12px; font-size: .84rem; font-weight: 600; }
+.ask { font-weight: 650; font-size: 1.02rem; margin: 16px 0 10px; }
+
+/* Buttons */
+.btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 46px; padding: 10px 22px;
+  border-radius: 12px; border: 2px solid var(--accent); background: var(--accent); color: #fff; font-weight: 700; cursor: pointer;
+  transition: transform .08s ease, box-shadow .15s ease; box-shadow: 0 3px 0 rgba(0,0,0,.16); }
+.btn:hover:not(:disabled) { transform: translateY(-1px); }
+.btn:active:not(:disabled) { transform: translateY(2px); box-shadow: 0 1px 0 rgba(0,0,0,.16); }
+.btn:disabled { opacity: .45; cursor: default; }
+.btn.ghost { background: transparent; color: var(--accent); box-shadow: none; }
+.btn.small-btn { min-height: 36px; padding: 5px 14px; font-size: .84rem; border-radius: 10px; }
+.btn-row { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-top: 14px; }
+button:focus-visible, input:focus-visible, a:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+
+/* Choice cards */
+.choices { display: grid; gap: 10px; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); margin: 10px 0 6px; }
+.choices.wide { grid-template-columns: 1fr; }
+/* Choices as rows: emoji, name, description, and a result on the right */
+.choices.rows { grid-template-columns: 1fr; gap: 6px; }
+.choices.rows .choice { flex-direction: row; flex-wrap: wrap; align-items: center; gap: 4px 10px; min-height: 48px; padding: 8px 12px; }
+.choices.rows .c-emoji { margin: 0; }
+.choices.rows .c-title { min-width: 7.2em; }
+.choices.rows .c-desc { flex: 1 1 9em; margin: 0; }
+.choices.rows .c-tag { margin: 0; white-space: nowrap; }
+.choices.rows .c-mark:not(:empty) { margin-top: 0; }
+.choice { text-align: left; background: var(--card); border: 2px solid var(--rule); border-radius: 12px; padding: 12px 14px;
+  cursor: pointer; transition: transform .08s ease, border-color .15s ease, background .15s ease; position: relative; min-height: 58px;
+  display: flex; flex-direction: column; align-items: flex-start; justify-content: flex-start; }
+.choice:hover:not(:disabled) { border-color: var(--accent); transform: translateY(-2px); }
+.choice:disabled { cursor: default; }
+.choice .c-emoji { font-size: 1.5rem; line-height: 1; display: block; margin-bottom: 4px; }
+.choice .c-title { font-weight: 700; display: block; }
+.choice .c-desc { font-size: .82rem; color: var(--ink2); display: block; margin-top: 2px; }
+.choice .c-tag { display: inline-block; margin-top: 6px; font-size: .74rem; font-weight: 700; padding: 2px 8px; border-radius: 8px; line-height: 1.35;
+  background: var(--accent-soft); color: var(--ink); font-variant-numeric: tabular-nums; }
+.choice.picked { border-color: var(--accent); background: var(--accent-soft); }
+.choice.right { border-color: var(--green); background: rgba(31,143,82,.10); }
+.choice.wrong { border-color: var(--red); border-style: dashed; }
+.choice.dim { opacity: .55; }
+.choice .c-mark { display: block; font-size: .78rem; font-weight: 700; }
+.choice .c-mark:not(:empty) { margin-top: 6px; }
+.choice.right .c-mark { color: var(--green); }
+.choice.wrong .c-mark { color: var(--red); }
+
+/* Stat tiles */
+.tiles { display: grid; gap: 8px; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); margin: 14px 0; }
+.tile { background: var(--bg); border: 1px solid var(--rule); border-radius: 10px; padding: 10px 12px; }
+.tile .t-label { font-size: .72rem; color: var(--ink2); line-height: 1.25; min-height: 1.8em; }
+.tile .t-value { font-size: 1.35rem; font-weight: 750; font-variant-numeric: tabular-nums; line-height: 1.2; }
+.tile .t-foot { font-size: .72rem; color: var(--muted); }
+.tile.good .t-value { color: var(--green); }
+.tile.bad .t-value { color: var(--red); }
+
+/* Result block at the end of a level */
+.result { border-top: 2px dashed var(--rule); margin-top: 20px; padding-top: 18px; text-align: center; animation: rise .35s ease both; }
+.stars { font-size: 2.4rem; letter-spacing: 6px; line-height: 1; }
+.stars span { display: inline-block; color: var(--rule); }
+.stars span.on { color: var(--gold); animation: pop .45s cubic-bezier(.2,1.6,.4,1) both; }
+.stars span.on:nth-child(2) { animation-delay: .18s; }
+.stars span.on:nth-child(3) { animation-delay: .36s; }
+.pts { font-weight: 800; font-size: 1.15rem; margin: 6px 0 2px; font-variant-numeric: tabular-nums; }
+.verdict { color: var(--ink2); margin-bottom: 14px; }
+.takeaway { text-align: left; background: var(--accent-soft); border-left: 4px solid var(--accent); border-radius: 0 10px 10px 0;
+  padding: 12px 14px; margin: 14px 0; }
+.takeaway p:last-child { margin-bottom: 0; }
+.takeaway .tk-head { font-size: .7rem; font-weight: 800; letter-spacing: .09em; text-transform: uppercase; color: var(--accent); margin-bottom: 4px; }
+@keyframes pop { 0% { transform: scale(0) rotate(-30deg); } 100% { transform: scale(1) rotate(0); } }
+@keyframes rise { 0% { opacity: 0; transform: translateY(10px); } 100% { opacity: 1; transform: none; } }
+.fade-in { animation: rise .3s ease both; }
+.fade-in, .result, .ask { scroll-margin-top: 64px; }
+
+/* Simple horizontal bar rows (charts): label and value on one line, the bar underneath */
+.bars { display: grid; gap: 10px; margin: 12px 0; }
+.bar-row .b-head { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; font-size: .84rem; margin-bottom: 3px; }
+.bar-row .b-label small { color: var(--muted); font-size: .76rem; margin-left: 6px; }
+.bar-row .b-val { font-weight: 700; font-variant-numeric: tabular-nums; text-align: right; }
+.bar-track { position: relative; height: 14px; background: var(--bg); border-radius: 7px; overflow: hidden; }
+.bar-fill { position: absolute; left: 0; top: 0; bottom: 0; width: 0; background: var(--accent); border-radius: 7px;
+  transition: width 1s cubic-bezier(.2,.8,.2,1); min-width: 3px; }
+.bar-fill.grey { background: #b9b5a8; }
+.bar-fill.green { background: var(--green); }
+.bar-fill.red { background: var(--red); }
+.bar-row.you .b-label { font-weight: 700; }
+.bar-row.you .b-label::after { content: " \2190  your pick"; color: var(--accent); font-size: .74rem; font-weight: 700; }
+
+/* Final screen */
+.rank { font-family: var(--serif); font-size: 1.8rem; font-weight: 600; margin: 4px 0 2px; }
+.big-score { font-size: 3rem; font-weight: 800; font-variant-numeric: tabular-nums; line-height: 1.1; }
+.big-score small { font-size: 1.1rem; color: var(--muted); font-weight: 700; }
+.level-list { list-style: none; padding: 0; margin: 14px auto; max-width: 420px; text-align: left; }
+.level-list li { display: flex; justify-content: space-between; gap: 10px; padding: 6px 0; border-bottom: 1px solid var(--rule); font-size: .9rem; }
+.level-list .ls { color: var(--gold); letter-spacing: 2px; white-space: nowrap; }
+.level-list .ls i { color: var(--rule); font-style: normal; }
+.recap { text-align: left; padding-left: 1.2rem; margin: 8px 0 0; }
+.recap li { margin-bottom: 6px; }
+.toast { position: fixed; left: 50%; bottom: 26px; transform: translateX(-50%); background: var(--ink); color: #fff; padding: 9px 16px;
+  border-radius: 999px; font-size: .86rem; font-weight: 600; z-index: 50; animation: rise .25s ease both; }
+#confetti { position: fixed; inset: 0; pointer-events: none; z-index: 40; }
+footer.fine { text-align: center; color: var(--muted); font-size: .74rem; margin-top: 26px; }
+footer.fine a { color: var(--muted); }
+@media (prefers-reduced-motion: reduce) { * { animation-duration: .01s !important; transition-duration: .01s !important; } }
+/* "The numbers" box */
+.numbers { background: var(--bg); border: 1px solid var(--rule); border-radius: 10px; padding: 10px 14px 10px; margin: 14px 0; font-size: .88rem; }
+.numbers .n-head { font-size: .7rem; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; color: var(--ink2); margin-bottom: 4px; }
+.numbers ul { margin: 0; padding-left: 1.1rem; }
+.numbers li { margin: 3px 0; }
+.numbers details { margin-top: 8px; }
+.numbers summary { cursor: pointer; font-weight: 700; color: var(--accent); }
+.numbers .formula { font-family: var(--serif); font-size: 1rem; margin: 8px 0 0; line-height: 1.6; }
+.numbers .formula.plain { font-family: var(--sans); font-size: .86rem; color: var(--ink2); }
+.numbers sup, .numbers sub { font-size: .72em; line-height: 0; }
+/* ===== END SHARED SHELL ===== */
+
+/* ===== Rain Check (newsvendor game) ===== */
+:root { --accent: #2466b8; --accent-soft: rgba(36,102,184,.10); }
+.neg { color: var(--red); }
+.amb { color: #a87400; }
+.pos { color: var(--green); }
+
+/* Demand curve */
+.bell { margin: 8px 0 2px; }
+.bell svg { display: block; width: 100%; height: auto; overflow: visible; }
+.bell .b-curve { fill: none; stroke: var(--ink2); stroke-width: 2; }
+.bell .b-area { fill: var(--accent); opacity: .22; }
+.bell .b-axis { stroke: var(--rule); stroke-width: 1.5; }
+.bell .b-tick { fill: var(--muted); font-size: 11px; font-family: var(--sans); text-anchor: middle; }
+.bell .b-q { stroke: var(--accent); stroke-width: 2.5; }
+.bell .b-qlabel { fill: var(--accent); font-size: 12px; font-weight: 700; font-family: var(--sans); }
+.bell .b-dot { fill: var(--ink); opacity: .75; }
+.bell .b-mark { stroke: var(--green); stroke-width: 2; stroke-dasharray: 5 4; }
+.bell .b-marklabel { fill: var(--green); font-size: 12px; font-weight: 700; font-family: var(--sans); }
+
+/* Order control */
+.order { display: flex; align-items: center; gap: 10px; margin: 6px 0 4px; }
+.order input[type=range] { flex: 1; min-width: 0; accent-color: var(--accent); height: 34px; }
+.order .step { width: 42px; height: 42px; border-radius: 10px; border: 2px solid var(--rule); background: var(--card); font-size: 1.25rem;
+  font-weight: 700; cursor: pointer; line-height: 1; }
+.order .step:hover:not(:disabled) { border-color: var(--accent); }
+.order output { min-width: 3.4em; text-align: right; font-size: 1.6rem; font-weight: 800; font-variant-numeric: tabular-nums; }
+.order-label { font-size: .8rem; font-weight: 700; color: var(--ink2); margin-top: 10px; }
+.readout { font-size: .9rem; margin: 2px 0 10px; min-height: 1.4em; }
+
+/* Season meter: sold, short, left over */
+.meter { margin: 8px 0; }
+.m-cap { display: flex; justify-content: space-between; gap: 10px; font-size: .8rem; margin-bottom: 3px; }
+.m-cap .m-name { font-weight: 700; }
+.m-cap .m-res { font-variant-numeric: tabular-nums; text-align: right; }
+.m-track { position: relative; height: 22px; background: var(--bg); border: 1px solid var(--rule); border-radius: 6px; }
+.m-sold, .m-lost, .m-left { position: absolute; top: 0; bottom: 0; width: 0; }
+.m-sold { left: 0; background: var(--accent); border-radius: 5px 0 0 5px; }
+.m-lost { background: repeating-linear-gradient(45deg, #cf3a3a 0 5px, #e58a8a 5px 10px); }
+.m-left { background: repeating-linear-gradient(45deg, #e2b23c 0 5px, #f3dfa6 5px 10px); opacity: 0; transition: opacity .3s; }
+.m-stock { position: absolute; top: -4px; bottom: -4px; width: 0; border-left: 3px solid var(--ink); }
+.m-key { font-size: .74rem; color: var(--muted); margin: 4px 0 8px; }
+.m-key i { display: inline-block; width: 12px; height: 10px; border-radius: 2px; margin: 0 3px 0 8px; vertical-align: -1px; }
+.outcome { margin: 8px 0 4px; font-size: .95rem; min-height: 3em; }
+
+/* History of seasons */
+table.hist { border-collapse: collapse; width: 100%; font-size: .82rem; margin: 10px 0 4px; }
+table.hist th, table.hist td { text-align: right; padding: 4px 8px; border-bottom: 1px solid var(--rule); font-variant-numeric: tabular-nums; }
+table.hist th { font-size: .68rem; text-transform: uppercase; letter-spacing: .05em; color: var(--ink2); }
+table.hist th:first-child, table.hist td:first-child { text-align: left; padding-left: 0; }
+table.hist td.total { font-weight: 800; }
+
+/* Two cities side by side */
+.pair { display: grid; grid-template-columns: 1fr 1fr; gap: 4px 14px; align-items: end; padding: 6px 0; border-bottom: 1px solid var(--rule); }
+.pair .p-note { grid-column: 1 / -1; font-size: .8rem; min-height: 1.3em; }
+.pair .p-head { grid-column: 1 / -1; font-size: .72rem; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; color: var(--ink2); }
+.pair .p-note { color: var(--muted); }
+.pair .meter { margin: 0; }
+@media (max-width: 520px) { .pair { grid-template-columns: 1fr; } }
+
+/* Charts */
+.chart svg { display: block; width: 100%; height: auto; overflow: visible; }
+.chart .c-curve { fill: none; stroke: var(--accent); stroke-width: 2.5; }
+.chart .c-axis { stroke: var(--rule); stroke-width: 1.5; }
+.chart .c-tick { fill: var(--muted); font-size: 11px; font-family: var(--sans); }
+.chart .c-ref { stroke: var(--muted); stroke-width: 1.5; stroke-dasharray: 4 4; }
+.chart .c-best { stroke: var(--green); stroke-width: 2; }
+.chart .c-label { font-size: 12px; font-weight: 700; font-family: var(--sans); }
+.chart .c-you { fill: var(--orange); stroke: #fff; stroke-width: 1.5; }
+.scatters { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin: 12px 0; }
+@media (max-width: 560px) { .scatters { grid-template-columns: 1fr; } }
+.scatter { background: var(--bg); border: 2px solid var(--rule); border-radius: 10px; padding: 8px 10px 10px; }
+.scatter.you { border-color: var(--accent); }
+.scatter.best { border-color: var(--green); }
+.scatter h4 { margin: 0 0 4px; font-size: .88rem; }
+.scatter svg { display: block; width: 100%; max-width: 220px; height: auto; margin: 0 auto; }
+.scatter .s-dot { fill: var(--accent); opacity: .55; }
+.scatter .s-frame { fill: none; stroke: var(--rule); stroke-width: 1.5; }
+.scatter .s-tick { fill: var(--muted); font-size: 10px; font-family: var(--sans); }
+.scatter p { margin: 6px 0 0; font-size: .82rem; }
+.hint { background: var(--bg); border: 1px dashed var(--muted); border-radius: 10px; padding: 8px 12px; font-size: .88rem; margin: 8px 0; }
+.pair, .meter, .scatters { scroll-margin-top: 64px; }
+</style>
+</head>
+<body>
+<div class="app">
+  <div class="hud" id="hud"></div>
+  <main id="main"><noscript><div class="card"><p>This game needs JavaScript. Open this file in a web browser such as Chrome, Safari or Edge.</p></div></noscript></main>
+  <footer class="fine">Lessons <a href="../lessons/0001-the-decision-and-the-direct-method.html">1</a> · <a href="../lessons/0002-marginal-analysis-and-the-critical-fractile.html">2</a> · <a href="../lessons/0003-normal-demand.html">3</a> · <a href="../lessons/0004-performance-metrics-and-mismatch-cost.html">4</a> · <a href="../lessons/0005-pooling.html">5</a> · <a href="../lessons/0006-using-the-model.html">6</a> · <a href="../reference/newsvendor-reference-sheet.html">Reference sheet</a><br>A game for the interactive lessons on the technical note “Inventory Fundamentals: The Newsvendor Model” (Feldman). Demand is normal. Long-run results are the expected values that the note’s formulas give.</footer>
+</div>
+<canvas id="confetti"></canvas>
+<script>
+"use strict";
+/* ===== SHARED SHELL (identical in wait-for-it.html and rain-check.html) ===== */
+function $(sel, root) { return (root || document).querySelector(sel); }
+function $all(sel, root) { return Array.prototype.slice.call((root || document).querySelectorAll(sel)); }
+function make(tag, cls, parent, html) {
+  var e = document.createElement(tag);
+  if (cls) e.className = cls;
+  if (html != null) e.innerHTML = html;
+  if (parent) parent.appendChild(e);
+  return e;
+}
+
+/* Random numbers. A fresh seed on every page load. */
+function mulberry32(seed) {
+  var t = seed >>> 0;
+  return function () {
+    t = (t + 0x6D2B79F5) >>> 0;
+    var r = Math.imul(t ^ (t >>> 15), 1 | t);
+    r ^= r + Math.imul(r ^ (r >>> 7), 61 | r);
+    return ((r ^ (r >>> 14)) >>> 0) / 4294967296;
+  };
+}
+var rand = mulberry32((Date.now() ^ Math.floor(Math.random() * 4294967296)) >>> 0);
+function rexp(mean) { return -mean * Math.log(1 - rand()); }
+function rnorm() {
+  var u = 1 - rand(), v = rand();
+  return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * v);
+}
+function shuffle(a) {
+  for (var i = a.length - 1; i > 0; i--) { var j = Math.floor(rand() * (i + 1)); var x = a[i]; a[i] = a[j]; a[j] = x; }
+  return a;
+}
+
+/* Formatting */
+function num(x) { return Math.round(x).toLocaleString("en-US"); }
+function money(x) { var r = Math.round(x); return (r < 0 ? "−$" : "$") + Math.abs(r).toLocaleString("en-US"); }
+function pct(x) { return Math.round(x * 100) + "%"; }
+function mins(x) {      // minutes with one decimal, so a hand calculation can be compared with it
+  if (!isFinite(x)) return "\u221e";
+  return (Math.round(x * 10) / 10).toFixed(1) + " min";
+}
+
+var REDUCED = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+/* Count a number up or down inside an element. */
+function countUp(el, from, to, ms, fmt) {
+  if (REDUCED || ms <= 0) { el.textContent = fmt(to); return; }
+  var t0 = performance.now();
+  function step(now) {
+    var k = Math.min(1, (now - t0) / ms);
+    var e = 1 - Math.pow(1 - k, 3);
+    el.textContent = fmt(from + (to - from) * e);
+    if (k < 1) requestAnimationFrame(step);
+  }
+  requestAnimationFrame(step);
+}
+function wait(ms) { return new Promise(function (res) { setTimeout(res, REDUCED ? Math.min(ms, 60) : ms); }); }
+
+function toast(text) {
+  var t = make("div", "toast", document.body, text);
+  setTimeout(function () { t.remove(); }, 1800);
+}
+
+function confetti() {
+  if (REDUCED) return;
+  var cv = $("#confetti"); if (!cv) return;
+  var ctx = cv.getContext("2d");
+  var W = cv.width = window.innerWidth, H = cv.height = window.innerHeight;
+  var colors = ["#2a78d6", "#d2501c", "#1f8f52", "#e6a100", "#cf3a3a", "#7a5cd6"];
+  var parts = [];
+  for (var i = 0; i < 130; i++) {
+    parts.push({ x: W / 2 + (Math.random() - .5) * 120, y: H * .32, vx: (Math.random() - .5) * 13, vy: -Math.random() * 12 - 3,
+      s: 5 + Math.random() * 6, c: colors[i % colors.length], r: Math.random() * 6.28, vr: (Math.random() - .5) * .4 });
+  }
+  var t0 = performance.now();
+  function frame(now) {
+    var age = now - t0;
+    ctx.clearRect(0, 0, W, H);
+    parts.forEach(function (p) {
+      p.vy += .32; p.x += p.vx; p.y += p.vy; p.r += p.vr; p.vx *= .99;
+      ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(p.r);
+      ctx.globalAlpha = Math.max(0, 1 - age / 2200);
+      ctx.fillStyle = p.c; ctx.fillRect(-p.s / 2, -p.s / 3, p.s, p.s * .66);
+      ctx.restore();
+    });
+    if (age < 2200) requestAnimationFrame(frame); else ctx.clearRect(0, 0, W, H);
+  }
+  requestAnimationFrame(frame);
+}
+
+/* Choice cards. items: [{key, emoji, title, desc, tag}]. Calls onPick(key, button, allButtons). */
+function choiceGrid(parent, items, onPick, cls) {
+  var grid = make("div", "choices" + (cls ? " " + cls : ""), parent);
+  var btns = {};
+  items.forEach(function (it) {
+    var b = make("button", "choice", grid,
+      (it.emoji ? '<span class="c-emoji">' + it.emoji + "</span>" : "") +
+      '<span class="c-title">' + it.title + "</span>" +
+      (it.desc ? '<span class="c-desc">' + it.desc + "</span>" : "") +
+      (it.tag ? '<span class="c-tag">' + it.tag + "</span>" : "") +
+      '<span class="c-mark"></span>');
+    b.type = "button";
+    b.dataset.key = it.key;
+    btns[it.key] = b;
+    b.addEventListener("click", function () { onPick(it.key, b, btns); });
+  });
+  grid.lock = function () { Object.keys(btns).forEach(function (k) { btns[k].disabled = true; }); };
+  grid.unlock = function () { Object.keys(btns).forEach(function (k) { btns[k].disabled = false; }); };
+  grid.btns = btns;
+  return grid;
+}
+/* Mark a prediction: the picked card and the right card. */
+function markChoices(grid, picked, right) {
+  grid.lock();
+  Object.keys(grid.btns).forEach(function (k) {
+    var b = grid.btns[k];
+    if (k === right) { b.classList.add("right"); $(".c-mark", b).textContent = "✓"; }
+    else if (k === picked) { b.classList.add("wrong"); $(".c-mark", b).textContent = "your pick"; }
+    else b.classList.add("dim");
+  });
+  if (picked === right) $(".c-mark", grid.btns[right]).textContent = "✓ your pick";
+}
+
+function tiles(parent, list) {
+  var box = make("div", "tiles fade-in", parent);
+  list.forEach(function (t) {
+    make("div", "tile" + (t.cls ? " " + t.cls : ""), box,
+      '<div class="t-label">' + t.label + '</div><div class="t-value">' + t.value + "</div>" +
+      (t.foot ? '<div class="t-foot">' + t.foot + "</div>" : ""));
+  });
+  return box;
+}
+
+/* "The numbers" box: everything a student needs to calculate the answer instead of guessing.
+   items: lines of data for this screen. formulas: the formulas, folded away until asked for. */
+function numbersBox(parent, items, formulas) {
+  var box = make("div", "numbers", parent);
+  make("div", "n-head", box, "The numbers, if you would rather calculate than guess");
+  make("ul", "", box, items.map(function (x) { return "<li>" + x + "</li>"; }).join(""));
+  if (formulas && formulas.length) {
+    make("details", "", box, "<summary>Show the formulas</summary>" +
+      formulas.map(function (x) { return '<p class="formula">' + x + "</p>"; }).join(""));
+  }
+  return box;
+}
+
+/* Horizontal bars. rows: [{label, sub, value, text, cls, you}], max: value at full width. */
+function barChart(parent, rows, max) {
+  var box = make("div", "bars", parent);
+  var fills = [];
+  rows.forEach(function (r) {
+    var row = make("div", "bar-row" + (r.you ? " you" : ""), box);
+    make("div", "b-head", row, '<span class="b-label">' + r.label + (r.sub ? "<small>" + r.sub + "</small>" : "") +
+      '</span><span class="b-val">' + r.text + "</span>");
+    var track = make("div", "bar-track", row);
+    fills.push({ fill: make("div", "bar-fill" + (r.cls ? " " + r.cls : ""), track), w: Math.max(0, Math.min(1, r.value / max)) });
+  });
+  requestAnimationFrame(function () { requestAnimationFrame(function () {
+    fills.forEach(function (f) { f.fill.style.width = (f.w * 100) + "%"; });
+  }); });
+  setTimeout(function () { fills.forEach(function (f) { f.fill.style.width = (f.w * 100) + "%"; }); }, 120);
+  return box;
+}
+
+function starsFor(points) { return points >= 85 ? 3 : points >= 50 ? 2 : points > 0 ? 1 : 0; }
+function starRow(n) { return "★★★".slice(0, n) + "<i>" + "★★★".slice(n) + "</i>"; }
+
+/* The game shell: title screen, levels, part break, final screen. */
+function startGame(cfg) {
+  var main = $("#main"), hud = $("#hud");
+  var scores = [], current = -1;
+  var N = cfg.levels.length;
+  function total() { return scores.reduce(function (a, b) { return a + b; }, 0); }
+  function totalStars() { return scores.reduce(function (a, b) { return a + starsFor(b); }, 0); }
+  function getBest() { try { return +localStorage.getItem(cfg.id + "-best") || 0; } catch (e) { return 0; } }
+  function setBest(v) { try { localStorage.setItem(cfg.id + "-best", String(v)); } catch (e) { /* private mode */ } }
+
+  function drawHud() {
+    var pips = "";
+    cfg.levels.forEach(function (lv, i) {
+      if (i > 0 && cfg.levels[i - 1].part !== lv.part) pips += '<span class="pip-gap"></span>';
+      var cls = i < scores.length ? "done" : (i === current ? "now" : "");
+      pips += '<span class="pip ' + cls + '" title="Level ' + (i + 1) + ": " + lv.name + '">' + (i + 1) + "</span>";
+    });
+    hud.innerHTML = '<span class="hud-title">' + cfg.emoji + " " + cfg.title + "</span>" +
+      '<span class="hud-pips">' + pips + "</span>" +
+      '<span class="hud-score"><span class="star">★</span> ' + totalStars() + " · " + total() + " pts</span>";
+  }
+  function show(el) { main.innerHTML = ""; main.appendChild(el); window.scrollTo(0, 0); }
+
+  function titleScreen() {
+    scores = []; current = -1; drawHud();
+    var c = make("div", "card center");
+    var best = getBest();
+    c.innerHTML = '<div class="hero-emoji">' + cfg.emoji + "</div>" +
+      '<p class="kicker">' + cfg.kicker + "</p><h1>" + cfg.title + "</h1>" +
+      '<p class="lede">' + cfg.tagline + "</p>" +
+      '<ul class="facts" style="justify-content:center">' + cfg.facts.map(function (f) { return "<li>" + f + "</li>"; }).join("") + "</ul>" +
+      "<p>" + cfg.blurb + "</p>" +
+      (best ? '<p class="small">Your best so far: <b>' + best + "</b> of " + (N * 100) + " points.</p>" : "");
+    var row = make("div", "btn-row", c); row.style.justifyContent = "center";
+    var go = make("button", "btn", row, "Play ▸"); go.type = "button";
+    go.addEventListener("click", function () { playLevel(0); });
+    show(c);
+  }
+
+  function playLevel(i) {
+    current = i; drawHud();
+    var lv = cfg.levels[i];
+    var c = make("div", "card");
+    make("p", "kicker", c, "Part " + lv.part + " · " + cfg.parts[lv.part - 1] + " · Level " + (i + 1) + " of " + N);
+    make("h2", "", c, lv.name);
+    var body = make("div", "level-body", c);
+    show(c);
+    var finished = false;
+    lv.run({
+      body: body,
+      finish: function (points, o) {
+        if (finished) return; finished = true;
+        points = Math.max(0, Math.min(100, Math.round(points)));
+        scores[i] = points; drawHud();
+        var st = starsFor(points);
+        var res = make("div", "result", c);
+        var stars = make("div", "stars", res);
+        for (var k = 0; k < 3; k++) make("span", k < st ? "on" : "", stars, "★");
+        make("div", "pts", res, "+" + points + " points");
+        if (o.verdict) make("p", "verdict", res, o.verdict);
+        make("div", "takeaway", res, '<div class="tk-head">💡 Takeaway</div>' + o.takeaway);
+        var row = make("div", "btn-row", res); row.style.justifyContent = "center";
+        var last = i === N - 1;
+        var partEnds = !last && cfg.levels[i + 1].part !== lv.part;
+        var next = make("button", "btn", row, last ? "See my result ▸" : "Next level ▸"); next.type = "button";
+        next.addEventListener("click", function () { if (last) finalScreen(); else if (partEnds) partBreak(i + 1); else playLevel(i + 1); });
+        if (st === 3) confetti();
+        setTimeout(function () { res.scrollIntoView({ behavior: REDUCED ? "auto" : "smooth", block: "nearest" }); }, 60);
+      }
+    });
+  }
+
+  function partBreak(nextIndex) {
+    current = nextIndex; drawHud();
+    var part = cfg.levels[nextIndex].part;
+    var c = make("div", "card center");
+    c.innerHTML = '<div class="hero-emoji">' + cfg.partBreak.emoji + "</div>" +
+      '<p class="kicker">Part ' + (part - 1) + " complete · " + totalStars() + " of " + (nextIndex * 3) + " stars</p>" +
+      "<h2>Part " + part + ": " + cfg.parts[part - 1] + "</h2>" +
+      '<p class="lede">' + cfg.partBreak.text + "</p>";
+    var row = make("div", "btn-row", c); row.style.justifyContent = "center";
+    var go = make("button", "btn", row, "Start Part " + part + " ▸"); go.type = "button";
+    go.addEventListener("click", function () { playLevel(nextIndex); });
+    show(c);
+  }
+
+  function finalScreen() {
+    current = N; drawHud();
+    var t = total(), best = getBest(), isBest = t > best;
+    if (isBest) setBest(t);
+    var rank = cfg.ranks[cfg.ranks.length - 1];
+    for (var r = 0; r < cfg.ranks.length; r++) { if (t >= cfg.ranks[r].min) { rank = cfg.ranks[r]; break; } }
+    var c = make("div", "card center");
+    var list = cfg.levels.map(function (lv, i) {
+      return "<li><span>" + (i + 1) + ". " + lv.name + '</span><span class="ls">' + starRow(starsFor(scores[i])) + "</span></li>";
+    }).join("");
+    c.innerHTML = '<div class="hero-emoji">' + rank.emoji + "</div>" +
+      '<p class="kicker">Your rank</p><div class="rank">' + rank.name + "</div>" +
+      '<div class="big-score">' + t + " <small>/ " + (N * 100) + "</small></div>" +
+      '<p class="small">' + totalStars() + " of " + (N * 3) + " stars" +
+      (isBest && best ? " · new personal best!" : (best && !isBest ? " · your best: " + best : "")) + "</p>" +
+      '<ul class="level-list">' + list + "</ul>" +
+      '<div class="takeaway"><div class="tk-head">💡 What to remember</div><ol class="recap">' +
+      cfg.recap.map(function (x) { return "<li>" + x + "</li>"; }).join("") + "</ol></div>";
+    var row = make("div", "btn-row", c); row.style.justifyContent = "center";
+    var share = make("button", "btn", row, "Copy my score"); share.type = "button";
+    share.addEventListener("click", function () {
+      var lines = cfg.emoji + " " + cfg.title + " — " + t + "/" + (N * 100) + " · " + rank.name + "\n" +
+        cfg.levels.map(function (lv, i) { var s = starsFor(scores[i]); return "⭐⭐⭐".slice(0, s) + "▫️▫️▫️".slice(0, (3 - s) * 2); }).join(" ");
+      function fallback() { window.prompt("Copy your score:", lines.replace(/\n/g, "  ")); }
+      if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(lines).then(function () { toast("Score copied"); }, fallback);
+      else fallback();
+    });
+    var again = make("button", "btn ghost", row, "Play again"); again.type = "button";
+    again.addEventListener("click", titleScreen);
+    if (cfg.after) make("p", "small", c, "<br>" + cfg.after);
+    show(c);
+    if (t >= N * 70) confetti();
+  }
+
+  /* A direct link to one level, for class demos: add ?level=4 to the address. */
+  var jump = /[?&]level=(\d+)/.exec(window.location.search);
+  if (jump && +jump[1] >= 1 && +jump[1] <= N) {
+    scores = []; for (var z = 0; z < +jump[1] - 1; z++) scores.push(0);
+    playLevel(+jump[1] - 1);
+  } else titleScreen();
+}
+/* ===== END SHARED SHELL ===== */
+
+/* ===== Rain Check (newsvendor game) =====
+   Demand is normal. "Long-run" results are exact expected values, not samples.
+   The seasons the player sees are random draws. */
+
+/* ---------- Normal distribution and the newsvendor formulas ---------- */
+function phi(z) { return Math.exp(-z * z / 2) / Math.sqrt(2 * Math.PI); }
+function Phi(z) {
+  var t = 1 / (1 + 0.2316419 * Math.abs(z));
+  var d = phi(z) * t * (0.319381530 + t * (-0.356563782 + t * (1.781477937 + t * (-1.821255978 + t * 1.330274429))));
+  return z >= 0 ? 1 - d : d;
+}
+function invPhi(p) {
+  var lo = -7, hi = 7;
+  for (var i = 0; i < 70; i++) { var m = (lo + hi) / 2; if (Phi(m) < p) lo = m; else hi = m; }
+  return (lo + hi) / 2;
+}
+/* Expected results of ordering Q when demand is normal(mu, sd). cu, co: cost of one too few, one too many. */
+function nv(Q, mu, sd, cu, co) {
+  var z = (Q - mu) / sd;
+  var lost = sd * (phi(z) - z * (1 - Phi(z)));
+  var left = Q - mu + lost;
+  var mc = cu * lost + co * left;
+  return { lost: lost, left: left, mc: mc, profit: cu * mu - mc, instock: Phi(z) };
+}
+function product(p) {
+  p.cu = p.price - p.cost; p.co = p.cost - p.salvage;
+  p.cf = p.cu / (p.cu + p.co);
+  p.q = p.mu + p.sd * invPhi(p.cf);
+  p.best = nv(p.q, p.mu, p.sd, p.cu, p.co);
+  return p;
+}
+function orderPoints(p, Q, slope) {
+  var r = nv(Q, p.mu, p.sd, p.cu, p.co);
+  return Math.max(0, Math.min(100, 100 - slope * (r.mc / p.best.mc - 1)));
+}
+var JACKET = product({ price: 220, cost: 125, salvage: 80, mu: 500, sd: 150 });
+var SHELL = product({ name: "Summit Shell", emoji: "🧥", price: 300, cost: 120, salvage: 100, mu: 500, sd: 150 });
+var PONCHO = product({ name: "Pocket Poncho", emoji: "🌂", price: 23, cost: 20, salvage: 3, mu: 500, sd: 150 });
+
+/* ---------- What goes in "The numbers" boxes ---------- */
+function lessonLink(file, text) { return '<a href="../lessons/' + file + '" target="_blank" rel="noopener">' + text + "</a>"; }
+var CU = "C<sub>u</sub>", CO = "C<sub>o</sub>";
+var F_ORDER = [
+  "Underage cost: " + CU + " = price − cost",
+  "Overage cost: " + CO + " = cost − salvage value",
+  "Critical fractile = " + CU + " / (" + CU + " + " + CO + ")",
+  '<span class="formula plain">The best order is the quantity whose in-stock probability equals the critical fractile. For normal demand it is mean + z × standard deviation. In Excel: =NORM.INV(critical fractile, mean, standard deviation). These are explained in ' +
+    lessonLink("0002-marginal-analysis-and-the-critical-fractile.html", "Lesson 2") + " and " + lessonLink("0003-normal-demand.html", "Lesson 3") + ".</span>"
+];
+var F_POOL = [
+  "Pooled mean = mean<sub>1</sub> + mean<sub>2</sub>",
+  "Pooled standard deviation = √(sd<sub>1</sub>² + sd<sub>2</sub>² + 2 × correlation × sd<sub>1</sub> × sd<sub>2</sub>)",
+  "Best order = mean + z × standard deviation",
+  "Mismatch cost at the best order = (" + CU + " + " + CO + ") × 0.358 × standard deviation",
+  '<span class="formula plain">For this jacket z = 0.46, and (' + CU + " + " + CO + ") × 0.358 = $140 × 0.358 = $50.16 for each unit of standard deviation. These are explained in " +
+    lessonLink("0004-performance-metrics-and-mismatch-cost.html", "Lesson 4") + " and " + lessonLink("0005-pooling.html", "Lesson 5") + ".</span>"
+];
+var SLIDER_LINE = "The line under the slider gives the in-stock probability of your order.";
+
+/* ---------- Small drawing helpers ---------- */
+/* The demand forecast as a curve, with the order marked on it. */
+function Bell(host, o) {      // o: {mu, sd, q, area}
+  var W = Math.max(280, Math.min(700, host.clientWidth || 600)), H = 150, base = 112, top = 22;
+  var lo = o.mu - 3.3 * o.sd, hi = o.mu + 3.3 * o.sd;
+  function X(v) { return 6 + (Math.max(lo, Math.min(hi, v)) - lo) / (hi - lo) * (W - 12); }
+  function Y(v) { return base - phi((v - o.mu) / o.sd) / phi(0) * (base - top); }
+  var pts = [], v;
+  for (v = lo; v <= hi + 1e-9; v += (hi - lo) / 120) pts.push(X(v).toFixed(1) + "," + Y(v).toFixed(1));
+  var ticks = "";
+  [-2, -1, 0, 1, 2].forEach(function (k) {
+    var tv = o.mu + k * o.sd;
+    ticks += '<line class="b-axis" x1="' + X(tv) + '" x2="' + X(tv) + '" y1="' + base + '" y2="' + (base + 5) + '"/>' +
+      '<text class="b-tick" x="' + X(tv) + '" y="' + (base + 19) + '">' + num(tv) + "</text>";
+  });
+  var box = make("div", "bell", host);
+  box.innerHTML = '<svg viewBox="0 0 ' + W + " " + H + '" role="img" aria-label="Demand forecast">' +
+    '<path class="b-area" d=""/>' +
+    '<polyline class="b-curve" points="' + pts.join(" ") + '"/>' +
+    '<line class="b-axis" x1="6" x2="' + (W - 6) + '" y1="' + base + '" y2="' + base + '"/>' + ticks +
+    '<g class="b-marks"></g><g class="b-dots"></g>' +
+    '<line class="b-q" x1="0" x2="0" y1="' + (top - 6) + '" y2="' + base + '"/>' +
+    '<text class="b-qlabel" x="0" y="' + (top - 10) + '"></text>' +
+    '<text class="b-tick" x="' + (W / 2) + '" y="' + (H - 2) + '">demand in a season (jackets)</text></svg>';
+  var area = $(".b-area", box), line = $(".b-q", box), label = $(".b-qlabel", box), dots = $(".b-dots", box), marks = $(".b-marks", box);
+  var placed = [];
+  this.setQ = function (q) {
+    var x = X(q);
+    line.setAttribute("x1", x); line.setAttribute("x2", x);
+    label.textContent = "your order: " + num(q);
+    var right = x > W - 110;
+    label.setAttribute("text-anchor", right ? "end" : "start");
+    label.setAttribute("x", right ? x - 6 : x + 6);
+    if (o.area) {
+      var d = "M" + X(lo) + "," + base, s;
+      for (s = lo; s < Math.min(q, hi); s += (hi - lo) / 120) d += " L" + X(s).toFixed(1) + "," + Y(s).toFixed(1);
+      var qq = Math.max(lo, Math.min(hi, q));
+      d += " L" + X(qq).toFixed(1) + "," + Y(qq).toFixed(1) + " L" + X(qq).toFixed(1) + "," + base + " Z";
+      area.setAttribute("d", d);
+    }
+  };
+  this.addDot = function (d) {
+    var x = X(d), k = placed.filter(function (px) { return Math.abs(px - x) < 9; }).length;
+    placed.push(x);
+    dots.innerHTML += '<circle class="b-dot" cx="' + x.toFixed(1) + '" cy="' + (base - 6 - 9 * k) + '" r="4"/>';
+  };
+  this.mark = function (q, text) {
+    var x = X(q), inward = q >= o.mu;      // put the label on the side of the peak, under the curve
+    marks.innerHTML += '<line class="b-mark" x1="' + x + '" x2="' + x + '" y1="' + (Y(q) - 6) + '" y2="' + base + '"/>' +
+      '<text class="b-marklabel" x="' + (inward ? x - 6 : x + 6) + '" y="' + (base - 34) + '" text-anchor="' + (inward ? "end" : "start") + '">' + text + "</text>";
+  };
+  this.hideQ = function () { line.style.display = "none"; label.style.display = "none"; };
+  this.setQ(o.q);
+}
+
+/* Slider with minus and plus buttons. */
+function orderControl(host, o, onChange) {      // o: {min, max, step, value, label}
+  make("div", "order-label", host, o.label);
+  var row = make("div", "order", host);
+  var minus = make("button", "step", row, "−"); minus.type = "button"; minus.setAttribute("aria-label", "Order less");
+  var input = make("input", "", row); input.type = "range"; input.min = o.min; input.max = o.max; input.step = o.step; input.value = o.value;
+  input.setAttribute("aria-label", o.label);
+  var plus = make("button", "step", row, "+"); plus.type = "button"; plus.setAttribute("aria-label", "Order more");
+  var out = make("output", "", row, num(o.value));
+  function set(v) { v = Math.max(o.min, Math.min(o.max, v)); input.value = v; out.textContent = num(v); onChange(v); }
+  input.addEventListener("input", function () { set(+input.value); });
+  minus.addEventListener("click", function () { set(+input.value - o.step); });
+  plus.addEventListener("click", function () { set(+input.value + o.step); });
+  return {
+    get value() { return +input.value; },
+    lock: function (on) { input.disabled = minus.disabled = plus.disabled = on; },
+    remove: function () { row.previousSibling.remove(); row.remove(); }
+  };
+}
+
+/* One season in one market: the bar fills up to demand. Returns a promise. */
+function meter(host, o) {     // o: {name, max, stock, demand, ms}
+  var box = make("div", "meter", host);
+  var cap = make("div", "m-cap", box, '<span class="m-name">' + o.name + '</span><span class="m-res">…</span>');
+  var track = make("div", "m-track", box);
+  var sold = make("div", "m-sold", track), lost = make("div", "m-lost", track), left = make("div", "m-left", track);
+  var mark = make("div", "m-stock", track);
+  function w(v) { return Math.max(0, Math.min(100, v / o.max * 100)) + "%"; }
+  var s = Math.min(o.demand, o.stock), ms = REDUCED ? 20 : o.ms;
+  var t1 = ms * s / Math.max(1, o.demand), t2 = ms - t1;
+  mark.style.left = w(o.stock);
+  sold.style.transition = "width " + t1 + "ms linear";
+  lost.style.left = w(o.stock); lost.style.transition = "width " + t2 + "ms linear";
+  left.style.left = w(o.demand); left.style.width = w(Math.max(0, o.stock - o.demand));
+  return new Promise(function (resolve) {
+    setTimeout(function () { sold.style.width = w(s); }, 30);
+    setTimeout(function () { if (o.demand > o.stock) lost.style.width = w(o.demand - o.stock); }, 40 + t1);
+    setTimeout(function () {
+      if (o.demand < o.stock) left.style.opacity = "1";
+      var diff = o.demand - o.stock;
+      $(".m-res", cap).innerHTML = "demand " + num(o.demand) + " · " +
+        (diff > 0 ? '<b class="neg">' + num(diff) + " short</b>" : diff < 0 ? '<b class="amb">' + num(-diff) + " left</b>" : "<b>exact</b>");
+      resolve();
+    }, 60 + ms + 80);
+  });
+}
+function reveal(el, where) { el.scrollIntoView({ behavior: REDUCED ? "auto" : "smooth", block: where || "nearest" }); }
+var METER_KEY = '<i style="background:#2466b8"></i>sold<i style="background:#cf3a3a"></i>customers turned away<i style="background:#e2b23c"></i>left over · the black line is your stock';
+
+function seasonProfit(p, Q, D) { return p.cu * Math.min(Q, D) - p.co * Math.max(0, Q - D); }
+function drawDemands(p, n) {      // one draw from each slice of the distribution, in random order
+  var out = [];
+  for (var i = 0; i < n; i++) {
+    var u = Math.max(.03, Math.min(.97, (i + rand()) / n));
+    out.push(Math.max(0, Math.round(p.mu + p.sd * invPhi(u))));
+  }
+  return shuffle(out);
+}
+
+/* ---------- Level 1: six seasons on instinct ---------- */
+function level1(ctx) {
+  var b = ctx.body, p = JACKET, N = 6;
+  make("p", "", b, "You sell a limited-run rain jacket. You order once, before the season starts. You cannot reorder.");
+  make("ul", "facts", b, "<li>Sells for $220</li><li>Costs you $125</li><li>Leftovers clear at $80</li>");
+  make("p", "", b, "The forecast: demand averages <b>500</b> jackets a season. Two seasons out of three land between 350 and 650. The curve shows how likely each level of demand is.");
+  numbersBox(b, [
+    "Price $220, cost $125, salvage value $80. The salvage value is what a leftover jacket clears for.",
+    "Demand in a season: normal, mean 500, standard deviation 150.",
+    SLIDER_LINE
+  ], F_ORDER);
+  var bell = new Bell(b, { mu: p.mu, sd: p.sd, q: 500, area: false });
+  var read = make("div", "readout", null);
+  function show(q) {
+    bell.setQ(q);
+    read.innerHTML = "In stock in <b>" + pct(nv(q, p.mu, p.sd, p.cu, p.co).instock) + "</b> of seasons.";
+  }
+  var ctl = orderControl(b, { min: 0, max: 1000, step: 10, value: 500, label: "Your order for the season" }, show);
+  b.appendChild(read); show(500);
+  var row = make("div", "btn-row", b);
+  var go = make("button", "btn", row, "Place order for season 1"); go.type = "button";
+  var live = make("div", "", b);
+  var out = make("div", "outcome", b, "Six seasons. Each dot on the curve will be one season’s demand.");
+  var hist = make("table", "hist", b, "<thead><tr><th>Season</th><th>Order</th><th>Demand</th><th>Profit</th></tr></thead><tbody></tbody><tfoot></tfoot>");
+  var demands = drawDemands(p, N), orders = [], n = 0, bank = 0;
+  go.addEventListener("click", function () {
+    var Q = ctl.value, D = demands[n];
+    go.disabled = true; ctl.lock(true);
+    live.innerHTML = "";
+    meter(live, { name: "Season " + (n + 1), max: 1000, stock: Q, demand: D, ms: 1300 }).then(function () {
+      make("p", "m-key", live, METER_KEY);
+      var pr = seasonProfit(p, Q, D), z = (D - p.mu) / p.sd;
+      var weather = z > .43 ? "☔ A wet season." : z < -.43 ? "☀️ A dry season." : "🌦️ An average season.";
+      var text = weather + " Demand was <b>" + num(D) + "</b>. ";
+      if (D > Q) text += "You sold all " + num(Q) + " and turned away " + num(D - Q) + " customers. Profit <b>" + money(pr) +
+        '</b>. <span class="neg">Margin you missed: ' + num(D - Q) + " × $95 = " + money((D - Q) * 95) + ".</span>";
+      else if (D < Q) text += "You sold " + num(D) + " and cleared " + num(Q - D) + " at a loss. Profit <b>" + money(pr) +
+        '</b>. <span class="amb">Loss on leftovers: ' + num(Q - D) + " × $45 = " + money((Q - D) * 45) + ".</span>";
+      else text += "You ordered exactly that. Profit <b>" + money(pr) + "</b>.";
+      out.innerHTML = text;
+      orders.push(Q); bank += pr; n += 1;
+      bell.addDot(D);
+      make("tr", "", $("tbody", hist), "<td>" + n + "</td><td>" + num(Q) + "</td><td>" + num(D) + "</td><td>" + money(pr) + "</td>");
+      $("tfoot", hist).innerHTML = '<tr><td colspan="3">Profit so far</td><td class="total">' + money(bank) + "</td></tr>";
+      if (n < N) { go.disabled = false; ctl.lock(false); go.textContent = "Place order for season " + (n + 1); }
+      else debrief();
+    });
+  });
+  function debrief() {
+    row.remove(); ctl.remove(); read.remove();
+    bell.hideQ();
+    bell.mark(p.q, "best order: 570");
+    var area = make("div", "fade-in", b);
+    var botBank = 0, crystal = 0, skill = 0, pts = 0, sumQ = 0;
+    demands.forEach(function (D, i) {
+      botBank += seasonProfit(p, 570, D); crystal += p.cu * D;
+      skill += nv(orders[i], p.mu, p.sd, p.cu, p.co).profit;
+      pts += orderPoints(p, orders[i], 150); sumQ += orders[i];
+    });
+    var avgQ = sumQ / N;
+    make("h3", "", area, "These six seasons");
+    tiles(area, [
+      { label: "Your profit", value: money(bank) },
+      { label: "Ordering 570 every season", value: money(botBank), foot: "same six seasons" },
+      { label: "With a crystal ball", value: money(crystal), foot: "order exactly the demand" }
+    ]);
+    make("h3", "", area, "The long run");
+    make("p", "", area, "Six seasons are partly luck. Over thousands of seasons, your six orders would earn <b>" + money(skill / N) +
+      "</b> a season on average. Ordering 570 every season earns <b>" + money(p.best.profit) + "</b>. No order does better.");
+    profitChart(area, p, orders);
+    var chased = 0;
+    for (var i = 1; i < N; i++) {
+      var move = orders[i] - orders[i - 1], gap = demands[i - 1] - orders[i - 1];
+      if (move !== 0 && gap !== 0 && (move > 0) === (gap > 0)) chased += 1;
+    }
+    if (chased >= 4) make("p", "small", area, "One more thing. In " + chased + " of 5 seasons you moved your order toward last season’s demand. Demand here has no memory: last season says nothing about the next one.");
+    var verdict = avgQ < 470 ? "You ordered " + num(avgQ) + " on average, below average demand. That is the expensive side to miss on."
+      : avgQ <= 530 ? "You ordered " + num(avgQ) + " on average, close to average demand. Reasonable, but the best order is higher."
+      : avgQ <= 640 ? "You ordered " + num(avgQ) + " on average, above average demand. That is the right side to lean to."
+      : "You ordered " + num(avgQ) + " on average, far above average demand. The leftovers cost more than the extra sales earned.";
+    ctx.finish(pts / N, {
+      verdict: verdict,
+      takeaway: "<p><b>Too few and too many do not cost the same.</b> A jacket you could have sold but did not have costs you the margin: $220 − $125 = <b>$95</b>. This is the underage cost, C<sub>u</sub>. A jacket left over costs you $125 − $80 = <b>$45</b>. This is the overage cost, C<sub>o</sub>.</p>" +
+        "<p>Running short hurts about twice as much as running over. So the best order is above average demand: <b>570</b>, not 500.</p>" +
+        "<p>The rule: order the quantity that covers demand with probability C<sub>u</sub> / (C<sub>u</sub> + C<sub>o</sub>) = 95 / 140 = <b>68%</b>. That ratio is the critical fractile.</p>"
+    });
+  }
+}
+/* Expected profit by order quantity, with the player's orders on the curve. */
+function profitChart(host, p, orders) {
+  var W = Math.max(280, Math.min(700, host.clientWidth || 600)), H = 190, L = 8, R = 8, T = 26, B = 160;
+  var qlo = 300, qhi = 800, plo = nv(qlo, p.mu, p.sd, p.cu, p.co).profit, phi2 = p.best.profit;
+  function X(q) { return L + (Math.max(qlo, Math.min(qhi, q)) - qlo) / (qhi - qlo) * (W - L - R); }
+  function Y(v) { return B - (Math.max(plo, v) - plo) / (phi2 - plo) * (B - T - 8); }
+  function E(q) { return nv(q, p.mu, p.sd, p.cu, p.co).profit; }
+  var pts = [], q, ticks = "";
+  for (q = qlo; q <= qhi; q += 5) pts.push(X(q).toFixed(1) + "," + Y(E(q)).toFixed(1));
+  for (q = qlo; q <= qhi; q += 100) ticks += '<text class="c-tick" text-anchor="middle" x="' + X(q) + '" y="' + (B + 16) + '">' + q + "</text>";
+  var dots = orders.map(function (o) {
+    var qq = Math.max(qlo, Math.min(qhi, o));
+    return '<circle class="c-you" cx="' + X(qq).toFixed(1) + '" cy="' + Y(E(qq)).toFixed(1) + '" r="6"/>';
+  }).join("");
+  var box = make("div", "chart", host);
+  box.innerHTML = '<svg viewBox="0 0 ' + W + " " + H + '" role="img" aria-label="Long-run average profit by order quantity">' +
+    '<line class="c-axis" x1="' + L + '" x2="' + (W - R) + '" y1="' + B + '" y2="' + B + '"/>' + ticks +
+    '<line class="c-ref" x1="' + X(500) + '" x2="' + X(500) + '" y1="' + (T + 14) + '" y2="' + B + '"/>' +
+    '<text class="c-label" fill="#8c8980" text-anchor="end" x="' + (X(500) - 5) + '" y="' + (B - 8) + '">average demand: 500</text>' +
+    '<line class="c-best" x1="' + X(p.q) + '" x2="' + X(p.q) + '" y1="' + T + '" y2="' + B + '"/>' +
+    '<text class="c-label" fill="#1f8f52" x="' + (X(p.q) + 5) + '" y="' + (B - 8) + '">best order: 570</text>' +
+    '<polyline class="c-curve" points="' + pts.join(" ") + '"/>' + dots +
+    '<text class="c-tick" text-anchor="middle" x="' + (W / 2) + '" y="' + (H - 2) + '">order quantity</text></svg>';
+  make("p", "small", host, "The curve is the long-run average profit for each order quantity. The orange dots are your six orders.");
+}
+
+/* ---------- Levels 2 and 3: read the two costs, then order ---------- */
+function fractileLevel(p, text) {
+  return function (ctx) {
+    var b = ctx.body;
+    make("p", "", b, text.intro);
+    make("ul", "facts", b, "<li>Sells for $" + p.price + "</li><li>Costs you $" + p.cost + "</li><li>Leftovers clear at $" + p.salvage + "</li>");
+    make("p", "", b, "Demand is the same as before: 500 a season on average, and two seasons out of three land between 350 and 650. This time you make one order and keep it for every season. The shaded area is the share of seasons in which you have enough stock.");
+    numbersBox(b, [
+      "Price $" + p.price + ", cost $" + p.cost + ", salvage value $" + p.salvage + ".",
+      "Demand in a season: normal, mean 500, standard deviation 150.",
+      SLIDER_LINE
+    ], F_ORDER);
+    var bell = new Bell(b, { mu: p.mu, sd: p.sd, q: 500, area: true });
+    var read = make("div", "readout", null);
+    function show(q) {
+      var r = nv(q, p.mu, p.sd, p.cu, p.co);
+      bell.setQ(q);
+      read.innerHTML = "In stock in <b>" + pct(r.instock) + "</b> of seasons. Sold out in " + pct(1 - r.instock) + ".";
+    }
+    var ctl = orderControl(b, { min: 100, max: 900, step: 10, value: 500, label: "Your order, every season" }, show);
+    b.appendChild(read); show(500);
+    var row = make("div", "btn-row", b);
+    var go = make("button", "btn", row, "Lock in my order"); go.type = "button";
+    go.addEventListener("click", function () {
+      var Q = ctl.value, r = nv(Q, p.mu, p.sd, p.cu, p.co), mean = nv(500, p.mu, p.sd, p.cu, p.co);
+      go.disabled = true; ctl.lock(true);
+      bell.mark(p.q, "best order: " + num(p.q));
+      var area = make("div", "fade-in", b);
+      make("h3", "", area, "Over thousands of seasons: what uncertainty costs you, per season");
+      var max = Math.max(r.mc, mean.mc, p.best.mc);
+      function row(label, sub, x, cls, you) { return { label: label, sub: sub, value: x.mc, cls: cls, you: you, text: "mismatch " + money(x.mc) + " · profit " + money(x.profit) }; }
+      barChart(area, [
+        row("Order 500", "average demand", mean, "grey"),
+        row("Order " + num(Q), "", r, "", true),
+        row("Order " + num(p.q), "the best order", p.best, "green")
+      ], max);
+      make("p", "small", area, "The mismatch cost is the margin lost on missed sales plus the loss on leftovers, on average per season. A shorter bar is better.");
+      var pts = orderPoints(p, Q, 120);
+      var gap = Math.round(r.instock * 100) - Math.round(p.cf * 100);
+      var verdict = Math.abs(Q - p.q) <= 25 ? "Your order is in stock in " + pct(r.instock) + " of seasons. The target is " + pct(p.cf) + ". On the mark."
+        : "Your order is in stock in " + pct(r.instock) + " of seasons. The target is " + pct(p.cf) + (gap < 0 ? ": order more." : ": order less.");
+      setTimeout(function () { ctx.finish(pts, { verdict: verdict, takeaway: text.takeaway }); }, REDUCED ? 0 : 1200);
+    });
+  };
+}
+var level2 = fractileLevel(SHELL, {
+  intro: "A new product: the <b>Summit Shell</b>, a premium jacket with a fat margin.",
+  takeaway: "<p><b>Fat margin: order well above average demand.</b> A missed sale costs $180. A leftover costs $20. The critical fractile is 180 / (180 + 20) = <b>90%</b>: order enough to cover demand in 9 seasons out of 10. That is <b>692</b> jackets.</p>" +
+    "<p>You will have jackets left over in most seasons. That is the plan, not a mistake. Leftovers are cheap. Missed sales are not.</p>"
+});
+var level3 = fractileLevel(PONCHO, {
+  intro: "Another product: the <b>Pocket Poncho</b>. It sells in volume, with a thin margin, and leftovers are worth almost nothing.",
+  takeaway: "<p><b>Thin margin: order well below average demand.</b> A missed sale costs $3. A leftover costs $17. The critical fractile is 3 / (3 + 17) = <b>15%</b>. The best order is <b>345</b>, and you sell out in 85% of seasons.</p>" +
+    "<p>Same demand as the Summit Shell, opposite decision. The forecast tells you what demand might be. The two costs tell you which side to lean to.</p>"
+});
+
+/* ---------- Level 4: one warehouse instead of two stockrooms ---------- */
+function level4(ctx) {
+  var b = ctx.body, p = JACKET, N = 6, EACH = 570;
+  var pooled = product({ price: p.price, cost: p.cost, salvage: p.salvage, mu: 2 * p.mu, sd: p.sd * Math.SQRT2 });
+  var sepProfit = 2 * p.best.profit, sepMc = 2 * p.best.mc;
+  make("p", "", b, "The rain jacket is back: it sells for $220, costs $125 and clears at $80. You now sell it in two cities, <b>Rainford</b> and <b>Drizzle Bay</b>. Each city buys about 500 jackets a season, give or take 150. Their weather is unrelated.");
+  make("p", "", b, "Each city has its own stockroom with <b>570</b> jackets, the best order for one city. Here are six seasons.");
+  // Six seasons in which the typical share (2 to 4) end with one city short while the other has leftovers.
+  var A, B, opp, tries = 0;
+  do {
+    A = drawDemands(p, N); B = drawDemands(p, N); opp = 0;
+    for (var i = 0; i < N; i++) if ((A[i] - EACH) * (B[i] - EACH) < 0) opp += 1;
+    tries += 1;
+  } while ((opp < 2 || opp > 4) && tries < 200);
+  var row = make("div", "btn-row", b);
+  var go = make("button", "btn", row, "Run six seasons ▸"); go.type = "button";
+  var area = make("div", "", b);
+  go.addEventListener("click", function () {
+    row.remove();
+    make("p", "m-key", area, METER_KEY);
+    var stranded = 0, i = 0;
+    function next() {
+      if (i === N) { ask(stranded); return; }
+      var pair = make("div", "pair fade-in", area);
+      var a = A[i], c = B[i], k = i; i += 1;
+      make("div", "p-head", pair, "Season " + (k + 1));
+      reveal(pair);
+      Promise.all([
+        meter(pair, { name: "Rainford", max: 1000, stock: EACH, demand: a, ms: 600 }),
+        meter(pair, { name: "Drizzle Bay", max: 1000, stock: EACH, demand: c, ms: 600 })
+      ]).then(function () {
+        var moved = 0;
+        if (a > EACH && c < EACH) moved = Math.min(a - EACH, EACH - c);
+        if (c > EACH && a < EACH) moved = Math.min(c - EACH, EACH - a);
+        stranded += moved;
+        make("div", "p-note", pair, moved > 0
+          ? '<b class="neg">' + num(moved) + " customers left empty-handed in one city while jackets sat unsold in the other.</b>"
+          : (a > EACH && c > EACH ? "Both cities ran short." : "Both cities had jackets left."));
+        reveal(pair);
+        setTimeout(next, REDUCED ? 0 : 250);
+      });
+    }
+    next();
+  });
+  function ask(stranded) {
+    var q = make("div", "fade-in", b);
+    setTimeout(function () { reveal(q); }, 60);
+    make("p", "", q, "In " + opp + " of the 6 seasons, one city ran out while the other had jackets left. <b>" + num(stranded) + " sales</b> were lost that way.");
+    make("p", "", q, "A new plan: close both stockrooms and ship every order from <b>one warehouse</b>. Until now you held 570 + 570 = 1,140 jackets.");
+    numbersBox(q, [
+      "Price $220, cost $125, salvage value $80. So " + CU + " = $95, " + CO + " = $45, and the critical fractile is 68%.",
+      "Each city: normal demand, mean 500, standard deviation 150. The two cities are independent: correlation 0.",
+      "For a 68% in-stock probability, z = 0.46. That is where 570 comes from: 500 + 0.46 × 150."
+    ], F_POOL);
+    make("p", "ask", q, "How many jackets should the warehouse hold?");
+    var points = { "1200": 30, "1140": 70, "1100": 100, "1000": 40 };
+    var grid = choiceGrid(q, [
+      { key: "1200", title: "1,200", desc: "More, to be safe." },
+      { key: "1140", title: "1,140", desc: "The same as before." },
+      { key: "1100", title: "1,100", desc: "Fewer." },
+      { key: "1000", title: "1,000", desc: "Exactly the average demand." }
+    ], function (key) {
+      markChoices(grid, key, "1100");
+      var Q = +key, res = make("div", "fade-in", b);
+      make("p", "ask", res, "The same six seasons, with one warehouse holding " + num(Q) + " jackets:");
+      var i = 0;
+      function next() {
+        if (i === N) { done(); return; }
+        var k = i; i += 1;
+        var m = meter(res, { name: "Season " + (k + 1) + " · both cities", max: 2000, stock: Q, demand: A[k] + B[k], ms: 450 });
+        reveal(res.lastChild);
+        m.then(function () { setTimeout(next, REDUCED ? 0 : 120); });
+      }
+      function done() {
+        var mine = nv(Q, pooled.mu, pooled.sd, pooled.cu, pooled.co);
+        make("h3", "", res, "Over thousands of seasons: what uncertainty costs you, per season");
+        function r(label, sub, mc, profit, cls, you) { return { label: label, sub: sub, value: mc, cls: cls, you: you, text: "mismatch " + money(mc) + " · profit " + money(profit) }; }
+        barChart(res, [
+          r("Two stockrooms", "1,140 jackets", sepMc, sepProfit, "grey"),
+          r("One warehouse", num(Q) + " jackets", mine.mc, mine.profit, "", true),
+          r("One warehouse", "1,098 jackets, the best order", pooled.best.mc, pooled.best.profit, "green")
+        ], sepMc);
+        var verdict = {
+          "1100": "Right: fewer jackets. The best number is 1,098.",
+          "1140": "The warehouse beats two stockrooms even with 1,140 jackets. But it needs fewer: 1,098.",
+          "1200": "More stock is the wrong direction. The warehouse needs fewer jackets: 1,098.",
+          "1000": "Fewer is right, but 1,000 goes too far: running short still costs twice as much as running over. The best number is 1,098."
+        }[key];
+        setTimeout(function () {
+          ctx.finish(points[key], {
+            verdict: verdict,
+            takeaway: "<p><b>Pooling reduces the uncertainty the stock has to cover.</b> Total demand still averages 1,000. But a wet season in one city is often offset by a dry season in the other, so the total swings less: give or take <b>212</b>, not 150 + 150 = 300.</p>" +
+              "<p>Less uncertainty means less safety stock and a lower mismatch cost: " + money(pooled.best.mc) + " instead of " + money(sepMc) + ", a drop of 29%. Mean demand and the margin are the same as before. The warehouse holds 41 fewer jackets and earns " + money(Math.round(pooled.best.profit) - Math.round(sepProfit)) + " more a season.</p>"
+          });
+        }, REDUCED ? 0 : 1200);
+      }
+      next();
+    });
+  }
+}
+
+/* ---------- Level 5: which partner? ---------- */
+function level5(ctx) {
+  var b = ctx.body, p = JACKET, sepProfit = 2 * p.best.profit;
+  var CITIES = [
+    { key: "storm", emoji: "⛈️", name: "Stormwick", rho: .9, pts: 20, desc: "Rainford’s neighbor. Same weather: when it pours in one, it pours in the other." },
+    { key: "drizzle", emoji: "🌦️", name: "Drizzle Bay", rho: 0, pts: 60, desc: "Far away. Its weather has nothing to do with Rainford’s." },
+    { key: "sundown", emoji: "🔄", name: "Sundown Cape", rho: -.9, pts: 100, desc: "Opposite seasons. Rainford’s wet season is its dry season." }
+  ];
+  CITIES.forEach(function (c) {
+    c.sd = p.sd * Math.sqrt(2 + 2 * c.rho);
+    c.pool = product({ price: p.price, cost: p.cost, salvage: p.salvage, mu: 2 * p.mu, sd: c.sd });
+    c.gain = Math.round(c.pool.best.profit) - Math.round(sepProfit);
+  });
+  make("p", "", b, "Suppose you could choose which city shares the warehouse with Rainford. Each candidate has the same demand as Rainford: about 500 jackets a season, give or take 150.");
+  numbersBox(b, [
+    "Rainford and every candidate: normal demand, mean 500, standard deviation 150.",
+    "Correlation with Rainford: Stormwick +0.9, Drizzle Bay 0, Sundown Cape −0.9.",
+    "Two separate stockrooms cover a standard deviation of 150 + 150 = 300. Their mismatch cost is " + money(2 * p.best.mc) + ".",
+    "Gain from pooling = mismatch cost of two stockrooms − mismatch cost of one warehouse."
+  ], F_POOL);
+  make("p", "ask", b, "With which partner is pooling worth the most?");
+  var grid = choiceGrid(b, CITIES.map(function (c) { return { key: c.key, emoji: c.emoji, title: c.name, desc: c.desc }; }), function (key) {
+    markChoices(grid, key, "sundown");
+    var area = make("div", "fade-in", b);
+    make("p", "ask", area, "200 seasons in each pair of cities. Each dot is one season.");
+    var wrap = make("div", "scatters", area);
+    setTimeout(function () { reveal(area, "start"); }, 60);
+    CITIES.forEach(function (c) {
+      var box = make("div", "scatter" + (c.key === "sundown" ? " best" : c.key === key ? " you" : ""), wrap);
+      make("h4", "", box, c.emoji + " " + c.name);
+      scatter(box, c.rho, p);
+      make("p", "", box, "Together: give or take <b>" + num(c.sd) + "</b>.<br>Pooling adds <b>" + money(c.gain) + "</b> a season.");
+    });
+    make("p", "small", area, "Across: demand in Rainford. Up: demand in the partner city. Both axes run from 100 to 900.");
+    var you = CITIES.filter(function (c) { return c.key === key; })[0];
+    setTimeout(function () {
+      ctx.finish(you.pts, {
+        verdict: key === "sundown" ? "Right. With Sundown Cape, pooling adds " + money(you.gain) + " a season."
+          : "With " + you.name + ", pooling adds " + money(you.gain) + " a season. With Sundown Cape it adds " + money(CITIES[2].gain) + ".",
+        takeaway: "<p><b>Pooling works when demands do not move together.</b> It gains because a high in one market offsets a low in the other.</p>" +
+          "<p>Stormwick moves with Rainford, so there is little to offset. The total still swings by almost the full 300, and pooling adds almost nothing. Sundown Cape moves against Rainford, so the total is nearly certain and most of the mismatch cost disappears.</p>"
+      });
+    }, REDUCED ? 0 : 1500);
+  }, "wide");
+}
+function scatter(host, rho, p) {
+  var S = 180, pad = 14, html = '<rect class="s-frame" x="' + pad + '" y="' + pad + '" width="' + (S - 2 * pad) + '" height="' + (S - 2 * pad) + '"/>';
+  function P(v) { return pad + (Math.max(100, Math.min(900, v)) - 100) / 800 * (S - 2 * pad); }
+  for (var i = 0; i < 200; i++) {
+    var z1 = rnorm(), z2 = rnorm();
+    var x = p.mu + p.sd * z1, y = p.mu + p.sd * (rho * z1 + Math.sqrt(1 - rho * rho) * z2);
+    html += '<circle class="s-dot" cx="' + P(x).toFixed(1) + '" cy="' + (S - P(y)).toFixed(1) + '" r="2.4"/>';
+  }
+  var svg = make("div", "", host, '<svg viewBox="0 0 ' + S + " " + S + '" role="img" aria-label="Demand in the two cities, season by season">' + html + "</svg>");
+  return svg;
+}
+
+startGame({
+  id: "rain-check",
+  title: "Rain Check",
+  emoji: "☔",
+  kicker: "Inventory fundamentals \u00b7 The game",
+  tagline: "Order rain jackets before you know the weather. Too few, or too many?",
+  facts: ["5 levels", "About 8 minutes", "100 points per level"],
+  blurb: "First one market, then two. Each level asks you for an order or a prediction. Go with your instinct, or calculate: every level gives you the numbers and the formulas. Then you see what it earns.",
+  parts: ["Core concepts", "The value of pooling"],
+  partBreak: { emoji: "🏙️🏙️", text: "You can find the best order for one market. In Part 2 you sell in two cities. The question: should each city hold its own stock, or should they share one?" },
+  levels: [
+    { part: 1, name: "Six seasons", run: level1 },
+    { part: 1, name: "Fat margin", run: level2 },
+    { part: 1, name: "Thin margin", run: level3 },
+    { part: 2, name: "One warehouse", run: level4 },
+    { part: 2, name: "Pick a partner", run: level5 }
+  ],
+  ranks: [
+    { min: 450, name: "Rainmaker", emoji: "🏆" },
+    { min: 350, name: "Storm Chaser", emoji: "🥇" },
+    { min: 250, name: "Fair-Weather Buyer", emoji: "🌦️" },
+    { min: 150, name: "Caught in the Drizzle", emoji: "☔" },
+    { min: 0, name: "Soaked", emoji: "💧" }
+  ],
+  recap: [
+    "Too few and too many both cost money, and usually not the same amount.",
+    "The best order covers demand with probability C<sub>u</sub> / (C<sub>u</sub> + C<sub>o</sub>), the critical fractile. It is usually not the average demand.",
+    "Fat margin: order above average demand. Thin margin: order below it.",
+    "Pooling reduces the uncertainty the stock has to cover. Less stock, a lower mismatch cost, more profit.",
+    "Pooling gains the most when demands do not move together. It gains nothing when they move in step."
+  ],
+  after: 'Back to the lessons: <a href="../lessons/0001-the-decision-and-the-direct-method.html">1</a> \u00b7 <a href="../lessons/0002-marginal-analysis-and-the-critical-fractile.html">2</a> \u00b7 <a href="../lessons/0003-normal-demand.html">3</a> \u00b7 <a href="../lessons/0004-performance-metrics-and-mismatch-cost.html">4</a> \u00b7 <a href="../lessons/0005-pooling.html">5</a> \u00b7 <a href="../lessons/0006-using-the-model.html">6</a> \u00b7 <a href="../reference/newsvendor-reference-sheet.html">Reference sheet</a>'
+});
+</script>
+</body>
+</html>

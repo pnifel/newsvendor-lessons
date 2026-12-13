@@ -1,0 +1,203 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lesson 1: The decision and the direct method</title>
+<link rel="stylesheet" href="../assets/course.css">
+<script src="../assets/newsvendor.js" defer></script>
+<script src="../assets/quiz.js" defer></script>
+</head>
+<body>
+<main>
+
+<p class="kicker">Inventory fundamentals · Lesson 1 of 6 · about 12 minutes</p>
+<h1>The decision and the direct method</h1>
+<p class="lede">By the end of this lesson you can describe the newsvendor decision, compute the profit of an order quantity for any demand outcome, and find the best quantity by comparing expected profits.</p>
+
+<p class="lesson-nav">Lesson 1 · <a href="0002-marginal-analysis-and-the-critical-fractile.html">2</a> · <a href="0003-normal-demand.html">3</a> · <a href="0004-performance-metrics-and-mismatch-cost.html">4</a> · <a href="0005-pooling.html">5</a> · <a href="0006-using-the-model.html">6</a> · <a href="../reference/newsvendor-reference-sheet.html">Reference sheet</a> · <a href="../game/rain-check.html">Game</a></p>
+
+<div class="box">
+<p><b>Before you read:</b> play <a href="../game/flower-stand.html">The Flower Stand</a> (about 5 minutes). You decide how many bouquets a flower stand makes each day, and three dice decide how many customers come.</p>
+</div>
+
+<span class="note">This lesson covers the introduction and the sections "The Basic Decision" and "Finding the Optimal Quantity Directly" of the technical note "Inventory Fundamentals: The Newsvendor Model" (Feldman). It uses the note's example, symbols and numbers.</span>
+
+<h2 id="decision">The decision</h2>
+
+<p>Many decisions must be made before demand is known. A retailer buys inventory before the season. A food company prepares meals before the orders arrive. A manufacturer reserves capacity before a launch.</p>
+
+<p>A forecast does not settle these decisions. A forecast describes what demand might be and with what probability. The manager still has to choose a quantity.</p>
+
+<p>The newsvendor model is the simplest model that helps managers choose the order quantity that maximizes expected profit. It fits when:</p>
+
+<ol class="steps">
+  <li>Demand is uncertain.</li>
+  <li>The decision is made once. There is no opportunity to reorder during the season.</li>
+  <li>Units left over at the end of the season are worth less than they cost. Hence, there is no arbitrage opportunity.</li>
+  <li>Customers are impatient. Demand that is not met is lost.</li>
+</ol>
+
+<p>The firm chooses a quantity, <var>Q</var>, before demand, <var>D</var>, is known.</p>
+
+<div class="timeline">
+  <div><b>Step 1</b>Commit to <var>Q</var>.</div>
+  <div><b>Step 2</b>Demand <var>D</var> is realized.</div>
+  <div><b>Step 3</b>Sell the smaller of <var>D</var> and <var>Q</var>. Clear what is left. Lose the demand that was not met.</div>
+</div>
+
+<p>Three numbers describe the product economics.</p>
+
+<table class="text">
+  <thead><tr><th>Symbol</th><th>Meaning</th></tr></thead>
+  <tbody>
+    <tr><td><var>c</var></td><td>Cost to buy or make one unit</td></tr>
+    <tr><td><var>p</var></td><td>Selling price during the season</td></tr>
+    <tr><td><var>s</var></td><td>Salvage value of a unit left over at the end of the season</td></tr>
+  </tbody>
+</table>
+
+<p>Two things can go wrong because demand is uncertain. If <var>Q</var> is above <var>D</var>, the firm has <var>Q</var> − <var>D</var> units left and gets only <var>s</var> for each. If <var>D</var> is above <var>Q</var>, the firm loses <var>D</var> − <var>Q</var> sales.</p>
+
+<h2 id="example">The example</h2>
+
+<p>A specialty retailer launches a limited-run insulated bottle tied to a major sporting event. The bottle sells for <var>p</var> = $40 and costs <var>c</var> = $18. After the event, leftover bottles can be cleared for <var>s</var> = $8.</p>
+
+<p>The buying team describes demand with seven outcomes.</p>
+
+<table>
+  <thead><tr><th>Demand</th><th>Probability (<var>D</var> = <var>Q</var>)</th><th>Cumulative probability (<var>D</var> ≤ <var>Q</var>)</th></tr></thead>
+  <tbody>
+    <tr><td>400</td><td>5%</td><td>5%</td></tr>
+    <tr><td>500</td><td>10%</td><td>15%</td></tr>
+    <tr><td>600</td><td>15%</td><td>30%</td></tr>
+    <tr><td>700</td><td>20%</td><td>50%</td></tr>
+    <tr><td>800</td><td>25%</td><td>75%</td></tr>
+    <tr><td>900</td><td>15%</td><td>90%</td></tr>
+    <tr><td>1,000</td><td>10%</td><td>100%</td></tr>
+  </tbody>
+</table>
+
+<p>Mean demand is 735 bottles.</p>
+
+<h2 id="profit">Profit for one outcome</h2>
+
+<p>For a quantity <var>Q</var> and a demand outcome <var>D</var>, the profit is the revenue from sales, plus the salvage value of the leftovers, minus the cost of the order.</p>
+
+<div class="eq"><span>Profit(<var>Q</var>, <var>D</var>) = <var>p</var> × min(<var>D</var>, <var>Q</var>) + <var>s</var> × max(<var>Q</var> − <var>D</var>, 0) − <var>c</var> × <var>Q</var></span></div>
+
+<p>Suppose the retailer orders <var>Q</var> = 600. The order costs $18 × 600 = $10,800.</p>
+
+<ol class="steps">
+  <li>If demand is 400, the retailer sells 400 bottles at $40 and clears 200 at $8. Profit = $16,000 + $1,600 − $10,800 = $6,800.</li>
+  <li>If demand is 600 or more, the retailer sells all 600. Profit = $24,000 − $10,800 = $13,200. Demand above 600 is lost.</li>
+</ol>
+
+<h2 id="expected">Expected profit</h2>
+
+<p>The expected profit of a quantity weights the profit in each outcome by its probability and adds them up. In Excel:</p>
+
+<p><code>=SUMPRODUCT(probability_range, scenario_profit_range)</code></p>
+
+<p>For <var>Q</var> = 600 the expected profit is $12,560. The table below shows every row of this calculation.</p>
+
+<p>The firm could repeat this for every possible order quantity and then pick the quantity with the highest expected profit.</p>
+
+<h2 id="try">Try it</h2>
+
+<p>The table shows the calculation for the quantity you choose. The chart below it shows the expected profit of each trial quantity. It starts at <var>Q</var> = 600.</p>
+
+<div class="panel">
+  <div class="sim nv-direct"></div>
+</div>
+
+<p>Three things to try:</p>
+<ol class="steps">
+  <li>Find the quantity with the highest expected profit. Compare it with mean demand, 735.</li>
+  <li>From the best quantity, go down by 100, then up by 100. See which mistake costs more.</li>
+  <li>Choose 1,000. Demand never exceeds 1,000, so no sale is lost. See why this is still not the best choice.</li>
+</ol>
+
+<h2 id="result">What the direct method shows</h2>
+
+<p>The best quantity is 800, with an expected profit of $14,400. It is above mean demand.</p>
+
+<p>The reason lies in the costs of the two mistakes. A bottle the retailer could have sold but did not stock loses a margin of $40 − $18 = $22. A bottle stocked and not sold loses $18 − $8 = $10. Ordering too little is more expensive than ordering too much, so the best order leans high.</p>
+
+<p>The chart illustrates this. Ordering 100 too few costs $600 of expected profit. Ordering 100 too many costs $200.</p>
+
+<h2 id="mismatch">Maximum profit and mismatch cost</h2>
+
+<p>Suppose the retailer could observe demand before ordering. It would order exactly what it could sell and earn $22 on every bottle. On average that is $22 × 735 = $16,170. We refer to this number as <b>maximum profit</b>. This is the full information profit. It is the upper bound on profits and is unachievable if demand is unknown before placing an order.</p>
+
+<p>The <b>mismatch cost</b> is the gap between the maximum profit and the expected profit. It is composed of the loss due to unmet demand and the loss due to unsold units.</p>
+
+<div class="eq"><span>Mismatch cost = $22 × expected lost sales + $10 × expected leftover inventory</span></div>
+
+<p>At <var>Q</var> = 800, expected lost sales are 35 and expected leftover inventory is 100. The mismatch cost is $22 × 35 + $10 × 100 = $1,770, and $16,170 − $1,770 = $14,400.</p>
+
+<p>The maximum profit does not depend on <var>Q</var>. So the quantity with the highest expected profit is also the quantity with the lowest mismatch cost. We'll return to this in Lesson 4.</p>
+
+<h2 id="check">Check yourself</h2>
+
+<p>The questions use the bottle example: price $40, cost $18, salvage value $8. Demand is between 400 and 1,000 bottles, with a mean of 735.</p>
+
+<div class="panel">
+
+<div class="quiz" data-answer="7800" data-tolerance="1" data-unit="dollars">
+  <p class="quiz-q"><b>1.</b> The retailer orders 500 bottles and demand turns out to be 400. What is the profit, in dollars?</p>
+  <p class="quiz-explain" hidden>It sells 400 at $40, clears 100 at $8, and pays for 500 at $18. Profit = $16,000 + $800 − $9,000 = $7,800.</p>
+</div>
+
+<div class="quiz" data-answer="c">
+  <p class="quiz-q"><b>2.</b> Why is the best quantity above mean demand?</p>
+  <div class="quiz-options">
+    <button type="button" data-key="a">High demand is likelier</button>
+    <button type="button" data-key="b">Too many costs more</button>
+    <button type="button" data-key="c">Too few costs more</button>
+    <button type="button" data-key="d">Salvage value exceeds cost</button>
+  </div>
+  <p class="quiz-explain" hidden>A missed sale loses $22. An unsold bottle loses $10. The order leans toward the cheaper mistake, which is having too many.</p>
+</div>
+
+<div class="quiz" data-answer="1970" data-tolerance="1" data-unit="dollars">
+  <p class="quiz-q"><b>3.</b> At <var>Q</var> = 900, expected lost sales are 10 and expected leftover inventory is 175. What is the mismatch cost, in dollars?</p>
+  <p class="quiz-explain" hidden>$22 × 10 + $10 × 175 = $220 + $1,750 = $1,970. Expected profit is $16,170 − $1,970 = $14,200.</p>
+</div>
+
+<div class="quiz" data-answer="b">
+  <p class="quiz-q"><b>4.</b> Which of these stays the same when <var>Q</var> changes?</p>
+  <div class="quiz-options">
+    <button type="button" data-key="a">Expected sales</button>
+    <button type="button" data-key="b">Maximum profit</button>
+    <button type="button" data-key="c">Mismatch cost</button>
+    <button type="button" data-key="d">Expected leftover</button>
+  </div>
+  <p class="quiz-explain" hidden>Maximum profit is the margin times mean demand, $22 × 735. The order quantity does not enter it.</p>
+</div>
+
+<div class="quiz" data-answer="d">
+  <p class="quiz-q"><b>5.</b> The retailer orders 1,000 bottles. What are the expected lost sales?</p>
+  <div class="quiz-options">
+    <button type="button" data-key="a">35 units</button>
+    <button type="button" data-key="b">265 units</button>
+    <button type="button" data-key="c">735 units</button>
+    <button type="button" data-key="d">0 units</button>
+  </div>
+  <p class="quiz-explain" hidden>Demand never exceeds 1,000, so every customer is served. The cost shows up on the other side: 265 bottles are left over on average.</p>
+</div>
+
+<p class="quiz-score" role="status"></p>
+</div>
+
+<h2 id="read">Read next</h2>
+
+<p>The primary source for this lesson is the technical note "Inventory Fundamentals: The Newsvendor Model" by Pnina Feldman, introduction and the sections "The Basic Decision" and "Finding the Optimal Quantity Directly".</p>
+
+<p>The <a href="../reference/newsvendor-reference-sheet.html">reference sheet</a> has every formula from this lesson.</p>
+
+<p>Next: <a href="0002-marginal-analysis-and-the-critical-fractile.html">Lesson 2, Marginal analysis and the critical fractile</a>, a shortcut that gives the same answer without computing every quantity.</p>
+
+</main>
+</body>
+</html>

@@ -1,0 +1,180 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lesson 2: Marginal analysis and the critical fractile</title>
+<link rel="stylesheet" href="../assets/course.css">
+<script src="../assets/newsvendor.js" defer></script>
+<script src="../assets/quiz.js" defer></script>
+</head>
+<body>
+<main>
+
+<p class="kicker">Inventory fundamentals · Lesson 2 of 6 · about 12 minutes</p>
+<h1>Marginal analysis and the critical fractile</h1>
+<p class="lede">By the end of this lesson you can compute the underage cost, the overage cost and the critical fractile, and use them to find the optimal quantity without computing the expected profit of every quantity.</p>
+
+<p class="lesson-nav"><a href="0001-the-decision-and-the-direct-method.html">1</a> · Lesson 2 · <a href="0003-normal-demand.html">3</a> · <a href="0004-performance-metrics-and-mismatch-cost.html">4</a> · <a href="0005-pooling.html">5</a> · <a href="0006-using-the-model.html">6</a> · <a href="../reference/newsvendor-reference-sheet.html">Reference sheet</a> · <a href="../game/rain-check.html">Game</a></p>
+
+<span class="note">This lesson covers the section "Marginal Analysis and Critical Fractile" of the technical note "Inventory Fundamentals: The Newsvendor Model" (Feldman). <a href="0001-the-decision-and-the-direct-method.html">Lesson 1</a> covered the direct method.</span>
+
+<h2 id="why">Why a shortcut</h2>
+
+<p>The direct method works, but it is cumbersome. We can get the same answer faster by using marginal analysis. It looks at one unit at a time and asks: is it worth adding this unit to the order?</p>
+
+<h2 id="one-unit">Thinking on the margin</h2>
+
+<p>Take any order and add one unit. Two things can happen. If there is demand for the unit, it sells. If there is not, it is left over.</p>
+
+<p>Each outcome has a cost attached to getting it wrong.</p>
+
+<table class="text">
+  <thead><tr><th>Term</th><th>What it measures</th><th>Usual expression</th></tr></thead>
+  <tbody>
+    <tr><td><b>Underage cost</b>, <var>C<sub>u</sub></var></td><td>The cost of having one unit too few when it could have been sold</td><td><var>p</var> − <var>c</var>, plus any stockout penalty or lost future business</td></tr>
+    <tr><td><b>Overage cost</b>, <var>C<sub>o</sub></var></td><td>The cost of having one unit too many when it is not sold at full price</td><td><var>c</var> − <var>s</var>, with <var>s</var> net of any disposal or handling cost</td></tr>
+  </tbody>
+</table>
+
+<p>If the firm does not stock a unit and there is demand for it, it gives up the margin it could have earned, <var>C<sub>u</sub></var>. This is the opportunity cost of not stocking the unit. If the firm stocks a unit that does not sell, it bears the overage cost, <var>C<sub>o</sub></var>.</p>
+
+<h2 id="rule">The rule</h2>
+
+<p>The expected gain from the added unit weights the two outcomes by their probabilities.</p>
+
+<div class="eq"><span>Expected incremental contribution = <var>C<sub>u</sub></var> × Pr(unit sells) − <var>C<sub>o</sub></var> × Pr(unit does not sell)</span></div>
+
+<p>Add units as long as this is positive. Stop when it turns negative.</p>
+
+<p>The unit added after <var>Q</var> sells only if demand is above <var>Q</var>. So Pr(unit does not sell) = Pr(<var>D</var> ≤ <var>Q</var>), and the chance of selling falls as <var>Q</var> grows. Rearranging, the contribution is positive as long as Pr(<var>D</var> ≤ <var>Q</var>) is below <var>C<sub>u</sub></var> / (<var>C<sub>u</sub></var> + <var>C<sub>o</sub></var>).</p>
+
+<div class="panel">
+<p>The <b>critical fractile</b> is</p>
+<div class="eq"><span class="frac"><span><var>C<sub>u</sub></var></span><span><var>C<sub>u</sub></var> + <var>C<sub>o</sub></var></span></span></div>
+<p>The optimal quantity, <var>Q</var>*, is the smallest quantity for which</p>
+<div class="eq"><span>Pr(<var>D</var> ≤ <var>Q</var>*) ≥</span> <span class="frac"><span><var>C<sub>u</sub></var></span><span><var>C<sub>u</sub></var> + <var>C<sub>o</sub></var></span></span></div>
+</div>
+
+<p>Pr(<var>D</var> ≤ <var>Q</var>) is the probability that the firm does not run out. It is called the <b>in-stock probability</b>. The critical fractile is the in-stock probability that the product's economics call for.</p>
+
+<h2 id="example">The bottle again</h2>
+
+<p>The bottle sells for <var>p</var> = $40, costs <var>c</var> = $18, and has a salvage value of <var>s</var> = $8. The table gives the demand outcomes.</p>
+
+<table>
+  <thead><tr><th>Demand</th><th>Probability (<var>D</var> = <var>Q</var>)</th><th>Cumulative probability (<var>D</var> ≤ <var>Q</var>)</th></tr></thead>
+  <tbody>
+    <tr><td>400</td><td>5%</td><td>5%</td></tr>
+    <tr><td>500</td><td>10%</td><td>15%</td></tr>
+    <tr><td>600</td><td>15%</td><td>30%</td></tr>
+    <tr><td>700</td><td>20%</td><td>50%</td></tr>
+    <tr><td>800</td><td>25%</td><td>75%</td></tr>
+    <tr><td>900</td><td>15%</td><td>90%</td></tr>
+    <tr><td>1,000</td><td>10%</td><td>100%</td></tr>
+  </tbody>
+</table>
+
+<ol class="steps">
+  <li>Underage cost. <var>C<sub>u</sub></var> = 40 − 18 = $22.</li>
+  <li>Overage cost. <var>C<sub>o</sub></var> = 18 − 8 = $10.</li>
+  <li>Critical fractile. 22 / (22 + 10) = 68.75%.</li>
+  <li>Go down the cumulative probabilities: 5%, 15%, 30%, 50%, 75%. The first one at or above 68.75% is 75%, at 800 bottles.</li>
+</ol>
+
+<p><var>Q</var>* = 800, the same answer as the direct method.</p>
+
+<p>Demand comes in steps of 100, so no quantity gives an in-stock probability of exactly 68.75%. The retailer takes the first step at or above the target. The in-stock probability it gets is 75%.</p>
+
+<p>The unit-by-unit view explains two numbers from Lesson 1. At 700, an additional unit sells with probability 50%, and its expected contribution is $22 × 50% − $10 × 50% = $6. That is why stopping 100 units short costs $600. At 800, an additional unit sells with probability 25%, and its expected contribution is $22 × 25% − $10 × 75% = −$2. That is why going 100 units over costs $200.</p>
+
+<h2 id="read-it">How to read the critical fractile</h2>
+
+<p>The critical fractile is a probability, so it is always between 0 and 1.</p>
+
+<p>If <var>C<sub>u</sub></var> is much larger than <var>C<sub>o</sub></var>, stockouts are expensive. The target in-stock probability is high, above the 50th percentile of demand.</p>
+
+<p>If <var>C<sub>o</sub></var> is much larger than <var>C<sub>u</sub></var>, leftovers are expensive. The target is low, below the 50th percentile.</p>
+
+<div class="box">
+<p><b>The question to ask.</b> To determine the optimal quantity, the useful question is not which demand number is most likely. It is which mistake costs more: too much or too little. The best order leans toward the cheaper mistake. How far it leans depends on the sizes of <var>C<sub>u</sub></var> and <var>C<sub>o</sub></var> and on how uncertain demand is.</p>
+</div>
+
+<h2 id="try">Try it</h2>
+
+<p>The bars show the cumulative demand probability at each quantity. The dashed line is the critical fractile. The optimal quantity is the first bar that reaches the line.</p>
+
+<div class="panel">
+  <div class="sim nv-marginal"></div>
+</div>
+
+<p>Three things to try:</p>
+<ol class="steps">
+  <li>Raise the price to $60. The underage cost grows, the line moves up, and the optimal quantity moves to 900.</li>
+  <li>Lower the price to $26. Now <var>C<sub>u</sub></var> is below <var>C<sub>o</sub></var>, and the optimal quantity falls below mean demand, 735.</li>
+  <li>Set the price back to $40 and raise the salvage value to $17. A leftover bottle now loses only $1. See how much the retailer should order.</li>
+</ol>
+
+<h2 id="check">Check yourself</h2>
+
+<p>Answer from memory where you can. Questions 1 and 2 use the same product.</p>
+
+<div class="panel">
+
+<div class="quiz" data-answer="a">
+  <p class="quiz-q"><b>1.</b> A unit sells for $30, costs $20, and clears for $15 if left over. What is the overage cost?</p>
+  <div class="quiz-options">
+    <button type="button" data-key="a">$5</button>
+    <button type="button" data-key="b">$10</button>
+    <button type="button" data-key="c">$15</button>
+    <button type="button" data-key="d">$20</button>
+  </div>
+  <p class="quiz-explain" hidden><var>C<sub>o</sub></var> = <var>c</var> − <var>s</var> = 20 − 15 = $5. The $10 is the underage cost, <var>p</var> − <var>c</var>.</p>
+</div>
+
+<div class="quiz" data-answer="66.7" data-tolerance="0.5" data-unit="percent">
+  <p class="quiz-q"><b>2.</b> For the product in question 1, what is the critical fractile, in percent?</p>
+  <p class="quiz-explain" hidden><var>C<sub>u</sub></var> / (<var>C<sub>u</sub></var> + <var>C<sub>o</sub></var>) = 10 / (10 + 5) = 66.7%.</p>
+</div>
+
+<div class="quiz" data-answer="b">
+  <p class="quiz-q"><b>3.</b> Demand is 400, 500, 600, 700, 800, 900 or 1,000, with cumulative probabilities 5%, 15%, 30%, 50%, 75%, 90% and 100%. The critical fractile is 40%. What is the optimal quantity?</p>
+  <div class="quiz-options">
+    <button type="button" data-key="a">600 units</button>
+    <button type="button" data-key="b">700 units</button>
+    <button type="button" data-key="c">800 units</button>
+    <button type="button" data-key="d">900 units</button>
+  </div>
+  <p class="quiz-explain" hidden>The cumulative probability is 30% at 600 and 50% at 700. The smallest quantity that reaches 40% is 700.</p>
+</div>
+
+<div class="quiz" data-answer="d">
+  <p class="quiz-q"><b>4.</b> <var>C<sub>u</sub></var> is much larger than <var>C<sub>o</sub></var>. Where is the target in-stock probability?</p>
+  <div class="quiz-options">
+    <button type="button" data-key="a">Below 50 percent</button>
+    <button type="button" data-key="b">Exactly 50 percent</button>
+    <button type="button" data-key="c">Always 100 percent</button>
+    <button type="button" data-key="d">Above 50 percent</button>
+  </div>
+  <p class="quiz-explain" hidden>A large <var>C<sub>u</sub></var> makes the critical fractile close to 1. It never reaches 100% as long as <var>C<sub>o</sub></var> is positive.</p>
+</div>
+
+<div class="quiz" data-answer="2.8" data-tolerance="0.05" data-unit="dollars">
+  <p class="quiz-q"><b>5.</b> <var>C<sub>u</sub></var> = $22 and <var>C<sub>o</sub></var> = $10. One more unit would sell with probability 40%. What is its expected incremental contribution, in dollars?</p>
+  <p class="quiz-explain" hidden>$22 × 40% − $10 × 60% = $8.80 − $6.00 = $2.80. It is positive, so the unit should be added.</p>
+</div>
+
+<p class="quiz-score" role="status"></p>
+</div>
+
+<h2 id="read">Read next</h2>
+
+<p>The primary source for this lesson is the technical note "Inventory Fundamentals: The Newsvendor Model" by Pnina Feldman, section "Marginal Analysis and Critical Fractile".</p>
+
+<p>The <a href="../reference/newsvendor-reference-sheet.html">reference sheet</a> has every formula from this lesson.</p>
+
+<p>Next: <a href="0003-normal-demand.html">Lesson 3, Normal demand</a>, on using the rule when the forecast is a mean and a standard deviation.</p>
+
+</main>
+</body>
+</html>

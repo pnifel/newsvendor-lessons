@@ -1,0 +1,171 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lesson 5: Pooling</title>
+<link rel="stylesheet" href="../assets/course.css">
+<script src="../assets/newsvendor.js" defer></script>
+<script src="../assets/quiz.js" defer></script>
+</head>
+<body>
+<main>
+
+<p class="kicker">Inventory fundamentals · Lesson 5 of 6 · about 12 minutes</p>
+<h1>Pooling</h1>
+<p class="lede">By the end of this lesson you can compute the standard deviation of pooled demand, compare separate and pooled stock, and explain where the gain from pooling comes from.</p>
+
+<p class="lesson-nav"><a href="0001-the-decision-and-the-direct-method.html">1</a> · <a href="0002-marginal-analysis-and-the-critical-fractile.html">2</a> · <a href="0003-normal-demand.html">3</a> · <a href="0004-performance-metrics-and-mismatch-cost.html">4</a> · Lesson 5 · <a href="0006-using-the-model.html">6</a> · <a href="../reference/newsvendor-reference-sheet.html">Reference sheet</a> · <a href="../game/rain-check.html">Game</a></p>
+
+<span class="note">This lesson covers the section "Pooling: Statistical Economies of Scale" of the technical note "Inventory Fundamentals: The Newsvendor Model" (Feldman). It builds on the mismatch cost from <a href="0004-performance-metrics-and-mismatch-cost.html">Lesson 4</a>.</span>
+
+<h2 id="idea">The idea</h2>
+
+<p>When one stock serves several sources of demand, high demand in one market can be offset by low demand in another. The firm still faces uncertainty, but the pooled demand usually varies less relative to its mean. This is an example of statistical economies of scale.</p>
+
+<h2 id="example">The example</h2>
+
+<p>A premium outerwear retailer launches a limited-run rain jacket in two metro areas. In each metro, demand is normal with mean 500 and standard deviation 150. Demand in the two metros is independent.</p>
+
+<p>The jacket sells for $220 and costs $125. A leftover jacket can be cleared for $80.</p>
+
+<ol class="steps">
+  <li>Underage cost. <var>C<sub>u</sub></var> = 220 − 125 = $95.</li>
+  <li>Overage cost. <var>C<sub>o</sub></var> = 125 − 80 = $45.</li>
+  <li>Critical fractile. 95 / (95 + 45) = 67.9%.</li>
+</ol>
+
+<p>The retailer can hold separate stock in each metro, or hold one stock that serves both.</p>
+
+<h2 id="pooled-demand">Pooled demand</h2>
+
+<p>For two demand streams, the means add. The standard deviations do not.</p>
+
+<div class="panel">
+<div class="eq"><span>Pooled mean = <var>μ</var><sub>1</sub> + <var>μ</var><sub>2</sub></span></div>
+<div class="eq"><span>Pooled standard deviation = √(<var>σ</var><sub>1</sub><sup>2</sup> + <var>σ</var><sub>2</sub><sup>2</sup> + 2<var>ρ</var><var>σ</var><sub>1</sub><var>σ</var><sub>2</sub>)</span></div>
+<p><var>μ</var><sub>1</sub> and <var>μ</var><sub>2</sub> are the mean demands, <var>σ</var><sub>1</sub> and <var>σ</var><sub>2</sub> are the standard deviations, and <var>ρ</var> is the correlation between the two demands.</p>
+<p>In Excel:</p>
+<p><code>pooled_mean = mean_1 + mean_2</code></p>
+<p><code>pooled_sd = SQRT(sd_1^2 + sd_2^2 + 2*correlation*sd_1*sd_2)</code></p>
+<p>The correlation is 0 when the two streams are independent.</p>
+</div>
+
+<p>For the jacket, the pooled mean is 500 + 500 = 1,000. The pooled standard deviation is √(150² + 150²) = 212. With separate stock, the two stocks together must cover a standard deviation of 150 + 150 = 300.</p>
+
+<h2 id="compare">Separate and pooled stock</h2>
+
+<table class="text">
+  <thead><tr><th>Design</th><th>Demand used for the decision</th><th>Optimal <var>Q</var></th><th>Expected profit</th><th>Mismatch cost</th></tr></thead>
+  <tbody>
+    <tr><td>Separate local stock</td><td>Each market: mean 500, standard deviation 150</td><td>569.6 per market; 1,139 in total</td><td>$79,952</td><td>$15,048</td></tr>
+    <tr><td>Pooled stock</td><td>Both markets: mean 1,000, standard deviation 212</td><td>1,098</td><td>$84,360</td><td>$10,640</td></tr>
+  </tbody>
+</table>
+
+<p>The pooled design needs about 41 fewer jackets and earns a higher expected profit.</p>
+
+<p>The reason is not that demand is lower. Mean demand is 1,000 either way. The reason is that the stock has less aggregate uncertainty to cover.</p>
+
+<h2 id="source">Where the gain comes from</h2>
+
+<p>The maximum profit is $95 × 1,000 = $95,000 under both designs. Pooling changes neither mean demand nor the margin.</p>
+
+<p>What changes is the mismatch cost. It is $15,048 with separate stock and $10,640 with pooled stock. The difference, $4,408, is the whole gain in expected profit.</p>
+
+<p>Lesson 4 showed that the mismatch cost at the optimal quantity is proportional to the standard deviation. So the mismatch cost falls in the same proportion as the standard deviation the stock must cover: from 300 to 212, or 29%.</p>
+
+<h2 id="line">A straight line</h2>
+
+<p>Plot expected profit against the standard deviation the stock must cover. The result is a straight line. With no uncertainty the retailer earns the maximum profit, $95,000. Each unit of standard deviation costs about $50 of expected profit.</p>
+
+<p>Pooling moves the retailer up the line, from 300 to 212. Anything else that reduces the uncertainty the stock must cover moves the retailer along the same line. A better forecast does. So does a later commitment.</p>
+
+<div class="box">
+<p><b>When pooling works best.</b> Pooling is most valuable when one stock can really serve several sources of demand and those sources are not perfectly positively correlated. It is less valuable when products are customized early, when locations cannot share stock quickly, or when all markets spike at the same time.</p>
+</div>
+
+<h2 id="try">Try it</h2>
+
+<p>The line shows expected profit against the standard deviation the stock must cover. The two points are the two designs. The slider sets the correlation between the two markets. It starts at 0, the independent case.</p>
+
+<div class="panel">
+  <div class="sim nv-pooling"></div>
+</div>
+
+<p>Three things to try:</p>
+<ol class="steps">
+  <li>Set the correlation to 1. The two markets always move together. The pooled standard deviation is 300, and pooling gains nothing.</li>
+  <li>Set the correlation to 0.5. The markets tend to move together but not always. Pooling still gains about $2,000.</li>
+  <li>Set the correlation to −1. A high month in one market is always matched by a low month in the other. Pooled demand is certain, and the mismatch cost is zero.</li>
+</ol>
+
+<h2 id="check">Check yourself</h2>
+
+<p>Answer from memory where you can.</p>
+
+<div class="panel">
+
+<div class="quiz" data-answer="b">
+  <p class="quiz-q"><b>1.</b> Two independent markets each have a standard deviation of 300. What is the pooled standard deviation?</p>
+  <div class="quiz-options">
+    <button type="button" data-key="a">300 units</button>
+    <button type="button" data-key="b">424 units</button>
+    <button type="button" data-key="c">600 units</button>
+    <button type="button" data-key="d">150 units</button>
+  </div>
+  <p class="quiz-explain" hidden>√(300² + 300²) = 424. It is more than one market's 300 and less than the 600 that separate stocks must cover.</p>
+</div>
+
+<div class="quiz" data-answer="d">
+  <p class="quiz-q"><b>2.</b> Which of these does pooling change?</p>
+  <div class="quiz-options">
+    <button type="button" data-key="a">Maximum profit</button>
+    <button type="button" data-key="b">Mean demand</button>
+    <button type="button" data-key="c">Unit margin</button>
+    <button type="button" data-key="d">Mismatch cost</button>
+  </div>
+  <p class="quiz-explain" hidden>Mean demand and the margin are the same under both designs, so the maximum profit is too. The gain comes entirely from a lower mismatch cost.</p>
+</div>
+
+<div class="quiz" data-answer="a">
+  <p class="quiz-q"><b>3.</b> The two markets are perfectly positively correlated. What happens to the gain from pooling?</p>
+  <div class="quiz-options">
+    <button type="button" data-key="a">It disappears</button>
+    <button type="button" data-key="b">It doubles</button>
+    <button type="button" data-key="c">It stays</button>
+    <button type="button" data-key="d">It halves</button>
+  </div>
+  <p class="quiz-explain" hidden>With a correlation of 1 the pooled standard deviation is 150 + 150 = 300, the same as with separate stock. A high market is never offset by a low one.</p>
+</div>
+
+<div class="quiz" data-answer="1500" data-tolerance="20" data-unit="dollars">
+  <p class="quiz-q"><b>4.</b> Each unit of standard deviation costs the jacket retailer about $50. A better forecast cuts the standard deviation of pooled demand from 212 to 182. About how much expected profit does it add, in dollars?</p>
+  <p class="quiz-explain" hidden>The standard deviation falls by 30 units. 30 × $50 = $1,500.</p>
+</div>
+
+<div class="quiz" data-answer="c">
+  <p class="quiz-q"><b>5.</b> When is pooling least valuable?</p>
+  <div class="quiz-options">
+    <button type="button" data-key="a">Markets move independently</button>
+    <button type="button" data-key="b">Inventory ships quickly</button>
+    <button type="button" data-key="c">Markets spike together</button>
+    <button type="button" data-key="d">Products share components</button>
+  </div>
+  <p class="quiz-explain" hidden>If all markets are high at the same time, there is no low market to offset them. Pooling needs demand sources that do not move in step.</p>
+</div>
+
+<p class="quiz-score" role="status"></p>
+</div>
+
+<h2 id="read">Read next</h2>
+
+<p>The primary source for this lesson is the technical note "Inventory Fundamentals: The Newsvendor Model" by Pnina Feldman, section "Pooling: Statistical Economies of Scale", with the derivation in its appendix.</p>
+
+<p>The <a href="../reference/newsvendor-reference-sheet.html">reference sheet</a> has every formula from this lesson.</p>
+
+<p>Next: <a href="0006-using-the-model.html">Lesson 6, Using the model</a>, on what to watch when the model is used in a firm.</p>
+
+</main>
+</body>
+</html>
