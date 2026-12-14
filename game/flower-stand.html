@@ -157,8 +157,6 @@ footer.fine a { color: var(--muted); }
 .numbers li { margin: 3px 0; }
 .numbers details { margin-top: 8px; }
 .numbers summary { cursor: pointer; font-weight: 700; color: var(--accent); }
-.numbers .formula { font-family: var(--serif); font-size: 1rem; margin: 8px 0 0; line-height: 1.6; }
-.numbers .formula.plain { font-family: var(--sans); font-size: .86rem; color: var(--ink2); }
 .numbers sup, .numbers sub { font-size: .72em; line-height: 0; }
 /* ===== END SHARED SHELL ===== */
 
@@ -320,16 +318,6 @@ const factTiles = () => `
     <div class="tile"><div class="t-label">Left over in the last hour, it sells for</div><div class="t-value">$1</div></div>
   </div>`;
 
-const calcBox = () => `
-  <div class="numbers">
-    <details>
-      <summary>If you would rather calculate than guess</summary>
-      <p class="formula plain">Suppose you make Q bouquets and D customers come. The day's profit is</p>
-      <p class="formula">$15 &times; (smaller of D and Q) + $1 &times; (bouquets left over) &minus; $5 &times; Q</p>
-      <p class="formula plain">To find what Q earns on an average day, work out this profit for each demand from 3 to 18, multiply each by the probability of that demand, and add them up.</p>
-    </details>
-  </div>`;
-
 function columns(values, labels, max, cls) {
   return `<div class="cols">${QS.map((d, i) => `<div class="col"><span class="c-val">${labels[i]}</span><div class="c-bar ${cls ? cls(d) : ""}" style="height:${Math.max(0, 118 * values[i] / max)}px"></div></div>`).join("")}</div>
     <div class="col-x">${QS.map(d => `<span data-d="${d}">${d}</span>`).join("")}</div>
@@ -381,7 +369,6 @@ function screenChoose() {
       <h2>How many bouquets should your staff make each day?</h2>
       <div class="pick-grid" id="grid">${QS.map(q => `<button class="num" data-q="${q}" aria-pressed="false">${q}</button>`).join("")}</div>
       <p class="readout" id="risk" aria-live="polite">Pick a number.</p>
-      ${calcBox()}
       <div class="btn-row"><button class="btn" id="open" disabled>Open the stand</button></div>
     </section>`);
 
@@ -568,7 +555,6 @@ function screenResults() {
       <h2>Now choose for the long run</h2>
       <p>Suppose your staff will follow your instruction every day from now on. How many should they make? Keep ${q} or change it.</p>
       <div class="pick-grid" id="grid">${QS.map(k => `<button class="num ${k === q ? "first" : ""}" data-q="${k}" aria-pressed="false">${k}</button>`).join("")}</div>
-      ${calcBox()}
       <div class="btn-row"><button class="btn" id="long" disabled>See the long run</button></div>
     </section>`);
   grow();
